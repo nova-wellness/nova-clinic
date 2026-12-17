@@ -401,6 +401,7 @@ window.NOVA_VIEWS = (function () {
 
   function syncCard() {
     var SY = window.NOVA_SYNC, st = SY ? SY.st : { on: false, last: 0 };
+    if (window.NOVA_CLOUD && window.NOVA_CLOUD.st.on) return '';   /* an account replaces device pairing */
     var html = '<div class="card" style="margin-bottom:10px"><div class="row between" style="margin-bottom:6px">' +
       '<div class="h3">' + N.t('sync_title') + '</div>' +
       (st.on ? '<span class="chip em">' + N.t('sync_connected') + '</span>' : '') + '</div>';

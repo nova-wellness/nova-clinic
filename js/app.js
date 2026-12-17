@@ -508,6 +508,7 @@
       }
       if (r.needsConfirm) { N.toast(N.t('auth_confirm_sent')); ui.authMode = 'in'; render(); return; }
       ui.authEmail = email;
+      if (SY && SY.st.on) SY.stop();          /* the account is the way in now */
       CL.pull().then(function (doc) {
         if (doc) { var merged = SY ? SY.merge(S.data, doc) : doc; S.data = merged; N.save(); }
         CL.push();
@@ -558,6 +559,7 @@
 
   render();
   if (SY && SY.st.on) setTimeout(function () { SY.pull(true); }, 700);
+  if (CL && CL.st.on && SY && SY.st.on) SY.stop();
   if (CL && CL.st.on) setTimeout(function () {
     CL.pull().then(function (doc) {
       if (!doc) return;
