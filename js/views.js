@@ -76,9 +76,17 @@ window.NOVA_VIEWS = (function () {
       '<div class="kpi ' + (overdue.length ? 'alert' : 'good') + '"><div class="n">' + overdue.length + '</div><div class="l">' + N.t('overdue') + '</div></div>' +
       '<div class="kpi"><div class="n">' + dueWeek.length + '</div><div class="l">' + N.t('due_week') + '</div></div>' +
       '<div class="kpi good"><div class="n">' + recent.length + '</div><div class="l">' + N.t('new_meas') + '</div></div></div>';
-    html += '<div class="row" style="gap:8px;margin-top:12px">' +
-      '<button class="btn primary grow" data-act="add-patient">' + U.icon('plus') + ' ' + N.t('new_patient') + '</button>' +
-      '<button class="btn grow" data-act="new-plan-pick">' + U.icon('file') + ' ' + N.t('new_plan') + '</button></div>';
+    if (!ps.length) {
+      html += '<div class="card hero" style="margin-top:12px"><div class="h2" style="margin-bottom:6px">' + N.t('empty_patients') + '</div>' +
+        '<div class="tiny" style="margin-bottom:12px">' + N.t('empty_patients_sub') + '</div>' +
+        '<div class="row" style="gap:8px"><button class="btn primary grow" data-act="add-patient">' + U.icon('plus') + ' ' + N.t('new_patient') + '</button></div>' +
+        '<div class="hr"></div><div class="row between"><div><div class="h3">' + N.t('demo') + '</div><div class="tiny">' + N.t('demo_note') + '</div></div>' +
+        '<button class="btn sm ghost" data-act="load-demo">' + N.t('load_demo') + '</button></div></div>';
+    } else {
+      html += '<div class="row" style="gap:8px;margin-top:12px">' +
+        '<button class="btn primary grow" data-act="add-patient">' + U.icon('plus') + ' ' + N.t('new_patient') + '</button>' +
+        '<button class="btn grow" data-act="new-plan-pick">' + U.icon('file') + ' ' + N.t('new_plan') + '</button></div>';
+    }
 
     html += '<div class="sec-head"><div class="h2">' + N.t('needs_follow') + '</div>' +
       (overdue.length + dueWeek.length ? '<button class="link" data-act="nav" data-r="followups">' + N.t('view_all') + '</button>' : '') + '</div>';
@@ -218,6 +226,9 @@ window.NOVA_VIEWS = (function () {
         '<div class="row between" style="margin-top:7px"><span class="tiny">' + N.t('start') + ': ' + N.nf(N.startWeight(p)) + '</span>' +
         '<span class="tiny">' + N.t('target') + ': ' + N.nf(N.num(p.targetWeight)) + '</span></div></div>';
     }
+    html += '<div class="row" style="gap:8px;margin-bottom:10px">' +
+      '<button class="btn sm primary grow" data-act="add-meas" data-id="' + p.id + '">+ ' + N.t('add_measurement') + '</button>' +
+      '<button class="btn sm grow" data-act="add-follow" data-id="' + p.id + '">+ ' + N.t('add_followup') + '</button></div>';
     var alerts = clinicalNotes(p, lm, b);
     if (alerts.length) {
       html += '<div class="card" style="margin-bottom:10px"><div class="h3" style="margin-bottom:8px">' + N.t('alerts') + '</div><div class="chips">' +
