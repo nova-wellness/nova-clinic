@@ -439,6 +439,46 @@ window.NOVA_VIEWS = (function () {
     return html + '</div>';
   }
 
+  /* ================= AUTH (NOVA CORE) ================= */
+  V.auth = function () {
+    var m = N.S.ui.authMode || 'in';
+    return '<div class="page" style="max-width:520px;margin:0 auto">' +
+      '<div class="center" style="padding:8px 0 16px"><div class="brand" style="font-size:26px;letter-spacing:4px">NOVA</div>' +
+      '<div class="tiny">' + N.t('brand') + '</div></div>' +
+      '<div class="card">' +
+      '<div class="h3" style="margin-bottom:4px">' + (m === 'in' ? N.t('auth_signin') : N.t('auth_signup')) + '</div>' +
+      '<div class="tiny" style="margin-bottom:12px">' + (m === 'in' ? N.t('auth_in_hint') : N.t('auth_up_hint')) + '</div>' +
+      '<form id="authform" class="stack">' +
+      '<div class="field"><label>' + N.t('auth_email') + '</label><input name="email" type="email" autocomplete="email" dir="ltr" style="text-align:start" value="' + N.esc(N.S.ui.authEmail || '') + '"></div>' +
+      '<div class="field"><label>' + N.t('auth_pass') + '</label><input name="pass" type="password" autocomplete="current-password" dir="ltr" style="text-align:start"></div>' +
+      (m === 'up' ? '<div class="field"><label>' + N.t('auth_clinic') + '</label><input name="clinic" value="' + N.esc((N.S.data.profile && N.S.data.profile.name) || '') + '"></div>' : '') +
+      '<button class="btn primary block" type="submit">' + (m === 'in' ? N.t('auth_go') : N.t('auth_create')) + '</button>' +
+      '</form>' +
+      '<div class="hr"></div>' +
+      '<button class="btn sm ghost block" data-act="auth-mode" data-m="' + (m === 'in' ? 'up' : 'in') + '">' + (m === 'in' ? N.t('auth_new') : N.t('auth_have')) + '</button>' +
+      '</div>' +
+      '<div class="tiny center" style="margin-top:12px">' + N.t('auth_local_note') + '</div>' +
+      '<button class="btn sm ghost block" data-act="nav" data-r="settings" style="margin-top:8px">' + N.t('cancel') + '</button>' +
+      '</div>';
+  };
+
+  function accountCard() {
+    var CL = window.NOVA_CLOUD, st = CL ? CL.st : { on: false };
+    var html = '<div class="card" style="margin-bottom:10px"><div class="row between" style="margin-bottom:6px">' +
+      '<div class="h3">' + N.t('account') + '</div>' +
+      (st.on ? '<span class="chip em">' + N.t('auth_on') + '</span>' : '') + '</div>';
+    if (st.on) {
+      html += '<div class="tiny" style="margin-bottom:4px;direction:ltr;text-align:start">' + N.esc(st.email || '') + '</div>' +
+        '<div class="tiny" style="margin-bottom:10px">' + (st.role === 'patient' ? N.t('patient') : N.t('auth_practitioner')) + '</div>' +
+        '<button class="btn sm ghost block" data-act="auth-out" style="color:var(--bad)">' + N.t('auth_out') + '</button>';
+    } else {
+      html += '<div class="tiny" style="margin-bottom:10px">' + N.t('auth_card_off') + '</div>' +
+        '<div class="row" style="gap:8px"><button class="btn sm primary grow" data-act="auth-open" data-m="in">' + N.t('auth_signin') + '</button>' +
+        '<button class="btn sm ghost grow" data-act="auth-open" data-m="up">' + N.t('auth_signup') + '</button></div>';
+    }
+    return html + '</div>';
+  }
+
   /* ================= SETTINGS ================= */
   V.settings = function () {
     var pr = N.S.data.profile, ps = allPatients();
@@ -462,6 +502,7 @@ window.NOVA_VIEWS = (function () {
       '<button class="btn sm" data-act="change-pin">' + N.t('change_pin') + '</button></div>' +
       '<div class="hr"></div><button class="btn sm ghost block" data-act="lock">' + U.icon('lock') + ' ' + N.t('lock') + '</button></div>';
 
+    html += accountCard();
     html += syncCard();
     html += '<div class="card" style="margin-bottom:10px"><div class="h3" style="margin-bottom:4px">' + N.t('backup') + '</div>' +
       '<div class="tiny" style="margin-bottom:10px">' + N.t('backup_hint') + '</div>' +

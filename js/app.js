@@ -7,6 +7,8 @@
   N.load();
   var SY = window.NOVA_SYNC;
   if (SY) SY.load();
+  var CL = window.NOVA_CLOUD;
+  if (CL) CL.load();
   ui.unlocked = N.sessionOK();
   ui.route = N.parseHash();
 
@@ -41,12 +43,15 @@
       else if (r.name === 'followups') html = V.followups();
       else if (r.name === 'templates') html = V.templates();
       else if (r.name === 'settings') html = V.settings();
+      else if (r.name === 'auth') html = V.auth();
       else if (r.name === 'report') html = V.report(r.params[0], r.params[1]);
       else html = V.dash();
     } catch (err) {
       html = '<div class="page"><div class="card"><div class="h3">' + N.t('no_data') + '</div><div class="tiny">' + N.esc(err.message) + '</div></div></div>';
     }
     app.innerHTML = html;
+    var af = document.getElementById('authform');
+    if (af) af.addEventListener('submit', doAuth);
     document.body.classList.toggle('has-nav', r.name !== 'lock' && r.name !== 'report' && r.name !== 'share');
     document.body.classList.toggle('has-fab', r.name === 'dash' || r.name === 'patients');
     if (ui.pinErr) { var lb = document.getElementById('lockbox'); if (lb) lb.classList.add('shake'); }
@@ -57,7 +62,7 @@
   window.addEventListener('hashchange', function () { render(); });
 
   function close() { U.closeSheet(); }
-  function after(msg) { N.save(); if (SY) SY.push(); close(); render(); if (msg) N.toast(msg); }
+  function after(msg) { N.save(); if (SY) SY.push(); if (CL && CL.st.on) CL.push(); close(); render(); if (msg) N.toast(msg); }
   function tomb(id) { S.data.tomb = S.data.tomb || {}; S.data.tomb[id] = Date.now(); }
 
   /* ---------- patient form ---------- */
@@ -267,7 +272,7 @@
           S.data = d; if (!S.data.profile) S.data.profile = N.defaults().profile;
           if (!Array.isArray(S.data.templates)) S.data.templates = [];
           ui.lang = S.data.profile.lang || 'ar'; refreshDir();
-          N.save(); if (SY) SY.push(); render(); N.toast(N.t('import_done'));
+          N.save(); if (SY) SY.push(); if (CL && CL.st.on) CL.push(); render(); N.toast(N.t('import_done'));
         } catch (err) { N.toast(N.t('import_bad')); }
       };
       rd.readAsText(f);
@@ -305,6 +310,7 @@
     p3.nextVisit = iso(new Date(Date.now() + 9 * 864e5));
     S.data.patients = S.data.patients.concat([p1, p2, p3]);
     if (SY) setTimeout(function () { SY.push(); }, 100);
+    if (CL && CL.st.on) CL.push();
     var t = P.clone(pl); t.id = N.uid('t'); t.title = 'نموذج تخسيس — أسبوع';
     S.data.templates = (S.data.templates || []).concat([t]);
     N.save(); render(); N.toast(N.t('saved'));
@@ -445,6 +451,18 @@
           });
         });
         break;
+      case 'auth-open':
+        ui.authMode = el.getAttribute('data-m') || 'in';
+        location.hash = '#/auth'; render();
+        break;
+      case 'auth-mode':
+        ui.authMode = el.getAttribute('data-m') || 'in';
+        render();
+        break;
+      case 'auth-out':
+        if (CL) CL.signOut();
+        render();
+        break;
       case 'sync-code': syncCodeSheet(); break;
       case 'sync-now': SY.pull().then(function (ok) { render(); N.toast(ok ? N.t('sync_done') : N.t('sync_offline')); }); break;
       case 'sync-off': SY.stop().then(function () { render(); }); render(); break;
@@ -472,6 +490,32 @@
       default: break;
     }
   });
+
+  function doAuth(e) {
+    e.preventDefault();
+    var f = new FormData(e.target);
+    var email = String(f.get('email') || '').trim().toLowerCase();
+    var pass = String(f.get('pass') || '');
+    var mode = ui.authMode || 'in';
+    if (!email || pass.length < 6) { N.toast(N.t('auth_bad')); return; }
+    U.sheet(U.sheetHead(mode === 'in' ? N.t('auth_signin') : N.t('auth_signup'), '') + '<div class="center" style="padding:16px 0"><span class="chip tq">' + N.t('sync_joining') + '</span></div>');
+    var p = mode === 'in' ? CL.signIn(email, pass) : CL.signUp(email, pass, String(f.get('clinic') || '').trim());
+    p.then(function (r) {
+      close();
+      if (!r.ok) {
+        N.toast(r.err === 'email_not_confirmed' ? N.t('auth_not_confirmed') : (r.err === 'network' ? N.t('auth_net') : N.t('auth_bad')));
+        return;
+      }
+      if (r.needsConfirm) { N.toast(N.t('auth_confirm_sent')); ui.authMode = 'in'; render(); return; }
+      ui.authEmail = email;
+      CL.pull().then(function (doc) {
+        if (doc) { var merged = SY ? SY.merge(S.data, doc) : doc; S.data = merged; N.save(); }
+        CL.push();
+        location.hash = '#/settings'; render();
+        N.toast(N.t('auth_welcome'));
+      });
+    });
+  }
 
   function doPin() {
     var pin = ui.pin;
@@ -514,6 +558,13 @@
 
   render();
   if (SY && SY.st.on) setTimeout(function () { SY.pull(true); }, 700);
+  if (CL && CL.st.on) setTimeout(function () {
+    CL.pull().then(function (doc) {
+      if (!doc) return;
+      var merged = SY ? SY.merge(S.data, doc) : doc;
+      if (JSON.stringify(merged) !== JSON.stringify(S.data)) { S.data = merged; N.save(); render(); }
+    });
+  }, 500);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && SY && SY.st.on) SY.pull(true); });
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
