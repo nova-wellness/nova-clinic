@@ -24,8 +24,6 @@ window.NOVA_VIEWS = (function () {
   }
   function goalLabel(g) { return N.t(g === 'loss' ? 'goal_loss' : g === 'gain' ? 'goal_gain' : g === 'maintain' ? 'goal_maintain' : 'goal_health'); }
   function fuChip(p) {
-    html += auditCard(p);
-
     var s = N.fuStatus(p);
     if (s.state === 'none') return '';
     if (s.state === 'overdue') return '<span class="chip bad">' + s.days + '</span>';
@@ -258,6 +256,8 @@ window.NOVA_VIEWS = (function () {
     });
     if (p.notes) html += '<div class="tiny" style="white-space:pre-wrap;margin-top:6px">' + N.esc(p.notes) + '</div>';
     html += '</div>';
+
+    html += auditCard(p);
 
     var s = N.fuStatus(p);
     html += '<div class="card"><div class="row between"><div><div class="h3">' + N.t('next_visit') + '</div>' +
