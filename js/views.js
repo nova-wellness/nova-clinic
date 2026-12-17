@@ -281,13 +281,22 @@ window.NOVA_VIEWS = (function () {
     var fp = asc.filter(function (m) { return N.num(m.fat) != null; }).map(function (m) { return { x: N.fmtDate(m.date), y: N.num(m.fat), label: N.fmtDate(m.date) }; });
     html += '<div class="card" style="margin-bottom:10px"><div class="h3" style="margin-bottom:4px">' + N.t('weight') + ' (' + N.t('kg') + ')</div>' + U.lineChart(wp, { color: '#34d399', empty: N.t('no_data') }) + '</div>';
     if (fp.length > 1) html += '<div class="card" style="margin-bottom:10px"><div class="h3" style="margin-bottom:4px">' + N.t('body_fat') + ' (%)</div>' + U.lineChart(fp, { color: '#2dd4bf', empty: N.t('no_data') }) + '</div>';
+    var withMeal = list.filter(function (m) { return N.num(m.kcal) != null; })[0];
+    if (withMeal) {
+      html += '<div class="card" style="margin-bottom:10px"><div class="row between" style="margin-bottom:6px"><div class="h3" style="margin:0">' + N.t('meal_kcal') + '</div>' +
+        '<span class="pill">' + N.t('estimate') + '</span></div>' +
+        '<div class="metric" style="margin-bottom:6px"><div class="v tnum">' + N.nf(N.num(withMeal.kcal)) + '</div><div class="k">' + N.t('kcal') + ' · ' + N.fmtDate(withMeal.date) + '</div></div>' +
+        '<div class="tiny">' + N.t('protein') + ' ' + N.nf(N.num(withMeal.protein_g)) + 'غ · ' + N.t('carbs') + ' ' + N.nf(N.num(withMeal.carbs_g)) + 'غ · ' + N.t('fat') + ' ' + N.nf(N.num(withMeal.fat_g)) + 'غ</div>' +
+        (withMeal.meal_note ? '<div class="tiny" style="margin-top:4px;opacity:.8">' + N.esc(withMeal.meal_note) + '</div>' : '') + '</div>';
+    }
     html += '<div class="card tight"><div class="tbl-wrap"><table class="tbl"><thead><tr>' +
-      '<th>' + N.t('date') + '</th><th>' + N.t('weight') + ' (' + N.t('kg') + ')</th><th>' + N.t('body_fat') + ' (%)</th><th>' + N.t('muscle') + ' (' + N.t('kg') + ')</th><th>' + N.t('visceral') + '</th><th></th>' +
+      '<th>' + N.t('date') + '</th><th>' + N.t('weight') + ' (' + N.t('kg') + ')</th><th>' + N.t('body_fat') + ' (%)</th><th>' + N.t('muscle') + ' (' + N.t('kg') + ')</th><th>' + N.t('visceral') + '</th><th>' + N.t('meal_kcal') + '</th><th></th>' +
       '</tr></thead><tbody>' + list.map(function (m) {
         return '<tr><td>' + N.fmtDate(m.date) + '</td><td class="num">' + (N.num(m.w) != null ? N.nf(N.num(m.w)) : '—') + '</td>' +
           '<td class="num">' + (N.num(m.fat) != null ? N.nf(N.num(m.fat)) + '%' : '—') + '</td>' +
           '<td class="num">' + (N.num(m.muscle) != null ? N.nf(N.num(m.muscle)) : '—') + '</td>' +
           '<td class="num">' + (N.num(m.visceral) != null ? N.nf(N.num(m.visceral)) : '—') + '</td>' +
+          '<td class="num">' + (N.num(m.kcal) != null ? N.nf(N.num(m.kcal)) : '—') + '</td>' +
           '<td><button class="del" style="width:26px;height:26px" data-act="del-meas" data-id="' + p.id + '" data-mid="' + m.id + '">×</button></td></tr>';
       }).join('') + '</tbody></table></div></div>';
     return html;

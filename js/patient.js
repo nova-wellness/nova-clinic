@@ -17,7 +17,10 @@
     save: 'حفظ', saved: 'اتسجل', progress: 'تقدمك', msgs: 'رسايل', send: 'إرسال',
     msg_ph: 'اكتبي رسالة لد. أمنية', no_msgs: 'لسه مفيش رسايل', start_w: 'ابدئي بوزنك',
     kg: 'كجم', cm: 'سم', home: 'النهاردة', logt: 'تسجيل', progt: 'تقدمي', msgt: 'رسايل',
-    out: 'خروج', photo_note: 'صورة الأكل بتوصل لد. أمنية مع القياس', take: 'صوّري', retake: 'تغيير الصورة'
+    out: 'خروج', photo_note: 'صوّري طبقك وهاتقدّر لك السعرات، والصورة بتوصل لد. أمنية مع القياس', take: 'صوّري', retake: 'تغيير الصورة',
+    analyzing: 'بص في الصورة…', meal_kcal: 'سعرة', meal_est: 'تقدير', meal_portion: 'الحصة',
+    meal_wrong: 'مش الأكل ده؟ صوّري تاني', meal_err: 'مش عارفة أحلل الصورة دلوقتي، ممكن تسجلي الوزن من غيرها',
+    meal_p: 'بروتين', meal_c: 'كارب', meal_f: 'دهون', meal_again: 'تحليل صورة تانية'
   };
   var FOOD = {
     'كشرى': 'koshari', 'كشري': 'koshari', 'فول': 'ful', 'طعمية': 'taameya', 'فلافل': 'taameya',
@@ -25,6 +28,8 @@
     'دجاج': 'chicken', 'شيش': 'chicken', 'سلطة': 'salad', 'فتوش': 'salad', 'زبادي': 'yogurt',
     'لبن': 'yogurt', 'لبنة': 'yogurt', 'ورق عنب': 'mahshi', 'محشي': 'mahshi'
   };
+  var VISION = 'https://nova-vision.menomone313.workers.dev/meal';
+
   function pic(name) {
     var f = String(name || '');
     for (var k in FOOD) if (f.indexOf(k) >= 0) return 'assets/food/' + FOOD[k] + '.jpg';
@@ -100,7 +105,7 @@
     });
   }
   function measurements() {
-    return api('/rest/v1/measurements?select=id,date,w,waist,fat,updated_at&deleted=eq.false&order=updated_at.desc&limit=40').then(function (r) {
+    return api('/rest/v1/measurements?select=id,date,w,waist,fat,updated_at,kcal,protein_g,carbs_g,fat_g,meal_note&deleted=eq.false&order=updated_at.desc&limit=40').then(function (r) {
       S.meas = (r.status === 200 && r.json) ? r.json : [];
       return S.meas;
     });
@@ -109,16 +114,85 @@
     if (!S.home) return Promise.resolve(false);
     var pid = S.home.patient.id, org = S.home.org;
     var row = { id: 'm_' + Math.random().toString(36).slice(2, 10), org_id: org, patient_id: pid, date: new Date().toISOString().slice(0, 10), w: w, waist: waist, deleted: false, updated_at: new Date().toISOString() };
+    var meal = mealValues();
+    if (meal) { row.kcal = meal.kcal; row.protein_g = meal.protein; row.carbs_g = meal.carbs; row.fat_g = meal.fat; row.meal_note = meal.note; }
     return api('/rest/v1/measurements?on_conflict=org_id,id', { method: 'POST', headers: { prefer: 'resolution=merge-duplicates,return=minimal' }, body: [row] })
       .then(function (r) {
         if (r.status >= 300) return false;
         if (!photo) return true;
-        return api('/rest/v1/messages', { method: 'POST', headers: { prefer: 'return=minimal' }, body: [{ id: 'g_' + Math.random().toString(36).slice(2, 10), org_id: org, patient_id: pid, sender: 'patient', body: 'صورة الأكل', photo: photo }] }).then(function (r2) { return r2.status < 300; });
+        return api('/rest/v1/messages', { method: 'POST', headers: { prefer: 'return=minimal' }, body: [{ id: 'g_' + Math.random().toString(36).slice(2, 10), org_id: org, patient_id: pid, sender: 'patient', body: mealCaption(), photo: photo }] }).then(function (r2) { return r2.status < 300; });
       });
   }
   function send(text) {
     if (!S.home || !text) return Promise.resolve(false);
     return api('/rest/v1/messages', { method: 'POST', headers: { prefer: 'return=minimal' }, body: [{ id: 'g_' + Math.random().toString(36).slice(2, 10), org_id: S.home.org, patient_id: S.home.patient.id, sender: 'patient', body: text }] }).then(function (r) { return r.status < 300; });
+  }
+
+  function mealValues() {
+    if (!S.meal || !S.meal.base || S.meal.base.error) return null;
+    var b = S.meal.base, m = S.meal.mult || 1, t = b.totals || {};
+    var names = (b.dishes || []).map(function (d) { return d.name; }).filter(Boolean).slice(0, 4).join('، ');
+    return {
+      kcal: Math.round((t.kcal || 0) * m), protein: Math.round((t.protein || 0) * m),
+      carbs: Math.round((t.carbs || 0) * m), fat: Math.round((t.fat || 0) * m),
+      note: (names ? names + ' · ' : '') + 'تقدير' + (m !== 1 ? ' ×' + m : '')
+    };
+  }
+  function mealCaption() {
+    var v = mealValues();
+    if (!v) return 'صورة الأكل';
+    return 'صورة الأكل — ' + v.kcal + ' سعرة (تقدير) · بروتين ' + v.protein + ' · كارب ' + v.carbs + ' · دهون ' + v.fat;
+  }
+  function analyze(file) {
+    return new Promise(function (resolve) {
+      var rd = new FileReader();
+      rd.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var c = document.createElement('canvas'), sc = Math.min(1, 900 / Math.max(img.width, img.height));
+          c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          var data = c.toDataURL('image/jpeg', 0.72);
+          S.photo = data;
+          var body = { image: data, mime: 'image/jpeg', deviceId: (S.code || 'nova').replace(/[^A-Za-z0-9_-]/g, '') };
+          fetch(VISION, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+            .then(function (r) { return r.json(); })
+            .then(function (j) { resolve(j && typeof j === 'object' ? j : { ok: false }); })
+            .catch(function () { resolve({ ok: false }); });
+        };
+        img.onerror = function () { resolve({ ok: false }); };
+        img.src = rd.result;
+      };
+      rd.onerror = function () { resolve({ ok: false }); };
+      rd.readAsDataURL(file);
+    });
+  }
+  function mealCard() {
+    var el = $('mealcard');
+    if (!el) return;
+    var r = S.meal;
+    if (!r) { el.innerHTML = ''; return; }
+    if (r.loading) { el.innerHTML = '<div class="card"><div class="tiny">' + T.analyzing + '</div></div>'; return; }
+    var j = r.base || {};
+    if (!j.ok || j.error || !j.totals) {
+      el.innerHTML = '<div class="card"><div class="tiny">' + T.meal_err + '</div></div>';
+      return;
+    }
+    var m = r.mult || 1, t = j.totals;
+    var k = Math.round((t.kcal || 0) * m), pr = Math.round((t.protein || 0) * m), cb = Math.round((t.carbs || 0) * m), ft = Math.round((t.fat || 0) * m);
+    var opts = [0.5, 1, 1.5, 2].map(function (v) {
+      return '<button type="button" class="chip' + (v === m ? ' em' : '') + '" data-act="mult" data-v="' + v + '">' + (v === 0.5 ? 'نص' : v === 1 ? 'الحصة' : v === 1.5 ? '×١٫٥' : '×٢') + '</button>';
+    }).join(' ');
+    var dishes = (j.dishes || []).map(function (d) {
+      return '<div class="prog-row"><span class="tiny">' + esc(d.name) + (d.portion ? ' · ' + esc(d.portion) : '') + '</span><span class="grow"></span><span class="tiny">' + Math.round((d.kcal || 0) * m) + '</span></div>';
+    }).join('');
+    el.innerHTML = '<div class="card">' +
+      '<div class="row between" style="margin-bottom:6px"><div class="tiny">' + T.meal_kcal + '</div><span class="chip tq">' + T.meal_est + '</span></div>' +
+      '<div style="font-size:30px;font-weight:700;color:var(--ink);line-height:1.1">' + k + ' <span style="font-size:13px;color:var(--muted)">' + T.meal_kcal + '</span></div>' +
+      '<div class="row" style="gap:6px;margin:8px 0 10px"><span class="chip">' + T.meal_p + ' ' + pr + 'غ</span><span class="chip">' + T.meal_c + ' ' + cb + 'غ</span><span class="chip">' + T.meal_f + ' ' + ft + 'غ</span></div>' +
+      dishes + '<div class="tiny" style="margin-top:8px">' + T.meal_portion + ': ' + opts + '</div>' +
+      '<button type="button" class="ghost-btn" style="margin-top:10px" data-act="repick">' + T.meal_wrong + '</button>' +
+      '</div>';
   }
 
   /* ---------- views ---------- */
@@ -172,8 +246,8 @@
       '<div class="card"><form id="logform" class="stack">' +
       '<div class="field"><label>' + T.weight + ' (' + T.kg + ')</label><input name="w" inputmode="decimal" autofocus></div>' +
       '<div class="field"><label>' + T.waist + ' (' + T.cm + ')</label><input name="waist" inputmode="decimal"></div>' +
-      '<div class="field"><label>' + T.photo + '</label><input type="file" accept="image/*" capture="environment" name="photo">' +
-      '<div class="tiny" style="margin-top:6px">' + T.photo_note + '</div></div>' +
+      '<div class="field"><label>' + T.photo + '</label><input id="photoin" type="file" accept="image/*" capture="environment" name="photo">' +
+      '<div class="tiny" style="margin-top:6px">' + T.photo_note + '</div></div><div id="mealcard"></div>' +
       '<button class="big-btn" type="submit">' + T.save + '</button></form></div>';
   }
 
@@ -223,6 +297,7 @@
     var body = S.tab === 'log' ? vLog() : S.tab === 'progress' ? vProgress() : S.tab === 'msgs' ? vMsgs() : vHome();
     app.innerHTML = body + tabs();
     bind();
+    if (S.tab === 'log') mealCard();
   }
 
   function bind() {
@@ -239,27 +314,21 @@
     var lf = $('logform');
     if (lf) lf.addEventListener('submit', function (e) {
       e.preventDefault();
-      var f = new FormData(e.target), w = f.get('w'), waist = f.get('waist'), file = f.get('photo');
+      var f = new FormData(e.target), w = f.get('w'), waist = f.get('waist');
       var done = function (photo) {
         saveWeight(w ? Number(w) : null, waist ? Number(waist) : null, photo).then(function (ok) {
           toast(ok ? T.saved : T.code_bad);
           if (ok) { measurements().then(function () { S.tab = 'progress'; render(); }); }
         });
       };
-      if (file && file.size) {
-        var rd = new FileReader();
-        rd.onload = function () {
-          var img = new Image();
-          img.onload = function () {
-            var c = document.createElement('canvas'), s = Math.min(1, 760 / Math.max(img.width, img.height));
-            c.width = img.width * s; c.height = img.height * s;
-            c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-            done(c.toDataURL('image/jpeg', 0.6));
-          };
-          img.src = rd.result;
-        };
-        rd.readAsDataURL(file);
-      } else done(null);
+      done(S.photo || null);
+    });
+    var pi = $('photoin');
+    if (pi) pi.addEventListener('change', function (e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      S.meal = { loading: true, mult: 1 }; mealCard();
+      analyze(file).then(function (j) { S.meal = { base: j, mult: 1 }; mealCard(); });
     });
     var mf = $('msgform');
     if (mf) mf.addEventListener('submit', function (e) {
@@ -282,6 +351,8 @@
     }
     if (a === 'log') { S.tab = 'log'; render(); }
     if (a === 'out') { S.token = ''; S.refresh = ''; S.exp = 0; keep(); S.home = null; render(); }
+    if (a === 'mult') { if (S.meal) { S.meal.mult = Number(el.getAttribute('data-v')) || 1; mealCard(); } }
+    if (a === 'repick') { var pi2 = $('photoin'); if (pi2) pi2.click(); }
   });
 
   load();

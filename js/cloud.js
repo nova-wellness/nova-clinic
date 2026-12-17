@@ -172,7 +172,7 @@ window.NOVA_CLOUD = (function () {
         });
         (a[1] || []).forEach(function (r) {
           var p = byId[r.patient_id]; if (!p) return;
-          p.measurements.push({ id: r.id, date: r.date, w: num(r.w), fat: num(r.fat), muscle: num(r.muscle), visceral: num(r.visceral), water: num(r.water), bmr: num(r.bmr), waist: num(r.waist), hip: num(r.hip), arm: num(r.arm), thigh: num(r.thigh), note: r.note || '' });
+          p.measurements.push({ id: r.id, date: r.date, w: num(r.w), fat: num(r.fat), muscle: num(r.muscle), visceral: num(r.visceral), water: num(r.water), bmr: num(r.bmr), waist: num(r.waist), hip: num(r.hip), arm: num(r.arm), thigh: num(r.thigh), note: r.note || '', kcal: num(r.kcal), protein_g: num(r.protein_g), carbs_g: num(r.carbs_g), fat_g: num(r.fat_g), meal_note: r.meal_note || '' });
         });
         (a[2] || []).forEach(function (r) {
           var p = byId[r.patient_id]; if (!p) return;
@@ -205,7 +205,7 @@ window.NOVA_CLOUD = (function () {
     });
   }
   var K_PAT = ['id','org_id','name','phone','sex','height','birth','goal','target','next_visit','conditions','meds','allergies','note','deleted','updated_at'];
-  var K_MEA = ['id','org_id','patient_id','date','w','fat','muscle','visceral','water','bmr','waist','hip','arm','thigh','note','deleted','updated_at'];
+  var K_MEA = ['id','org_id','patient_id','date','w','fat','muscle','visceral','water','bmr','waist','hip','arm','thigh','note','kcal','protein_g','carbs_g','fat_g','meal_note','deleted','updated_at'];
   var K_PLAN = ['id','org_id','patient_id','title','start','notes','days','deleted','updated_at'];
   var K_FOL = ['id','org_id','patient_id','date','mode','status','weight','note','next','deleted','updated_at'];
   var K_TPL = ['id','org_id','title','days','deleted','updated_at'];
