@@ -57,6 +57,14 @@
     if (af) af.addEventListener('submit', doAuth);
     var jf = document.getElementById('joinform');
     if (jf) jf.addEventListener('submit', doJoin);
+    var mr = document.getElementById('msgreply');
+    if (mr) mr.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var t = String(new FormData(ev.target).get('t') || '').trim();
+      if (!t || !CL) return;
+      var pid4 = (N.parseHash().params[0] || '');
+      CL.sendMessage(pid4, t).then(function (ok) { if (ok) { CL.st.msgsAt[pid4] = 0; CL.patientMessages(pid4).then(function () { render(); }); } });
+    });
     document.body.classList.toggle('has-nav', r.name !== 'lock' && r.name !== 'report' && r.name !== 'share');
     document.body.classList.toggle('has-fab', r.name === 'dash' || r.name === 'patients');
     if (ui.pinErr) { var lb = document.getElementById('lockbox'); if (lb) lb.classList.add('shake'); }
@@ -70,6 +78,10 @@
     if (r.name === 'settings' && CL && CL.st.on && Date.now() - (CL.st.membersAt || 0) > 5000) { CL.st.membersAt = Date.now(); CL.members().then(function () { render(); }); }
     if (r.name === 'p' && CL && CL.st.on && (r.params[1] || 'overview') === 'overview' && r.params[0]) {
       var pid = r.params[0];
+      if (Date.now() - (CL.st.msgsAt[pid] || 0) > 4000) {
+        CL.st.msgsAt[pid] = Date.now();
+        CL.patientMessages(pid).then(function () { render(); });
+      }
       if (Date.now() - (CL.st.auditAt[pid] || 0) > 4000) {
         CL.st.auditAt[pid] = Date.now();
         CL.loadAudit(pid).then(function (res) { if (res.changed) render(); });
@@ -477,6 +489,32 @@
         ui.authMode = el.getAttribute('data-m') || 'in';
         render();
         break;
+      case 'issue-code': {
+        var pidc = el.getAttribute('data-id');
+        U.sheet(U.sheetHead(N.t('sub_code'), N.t('code_note')) + '<div class="stack">' +
+          '<div class="item" data-act="code-make" data-id="' + pidc + '" data-kind="trial" data-days="2"><div class="grow"><div class="it-name">' + N.t('code_kind_trial') + '</div><div class="tiny">' + N.t('code_days') + ': 2</div></div><span class="chip tq">' + N.t('open') + '</span></div>' +
+          [30, 90, 180].map(function (d) {
+            return '<div class="item" data-act="code-make" data-id="' + pidc + '" data-kind="paid" data-days="' + d + '"><div class="grow"><div class="it-name">' + N.t('code_kind_paid') + ' — ' + d + ' ' + N.t('day') + '</div><div class="tiny">' + N.t('code_expired_note') + '</div></div><span class="chip">' + N.t('open') + '</span></div>';
+          }).join('') + '</div>');
+        break;
+      }
+      case 'code-make': {
+        var pid3 = el.getAttribute('data-id'), kind = el.getAttribute('data-kind'), days = Number(el.getAttribute('data-days') || 30);
+        U.sheet(U.sheetHead(N.t('sub_code'), '') + '<div class="center" style="padding:16px 0"><span class="chip tq">' + N.t('sync_joining') + '</span></div>');
+        CL.issueCode(pid3, days, kind).then(function (r) {
+          if (!r.ok) { close(); N.toast(N.t('auth_bad')); return; }
+          U.sheet(U.sheetHead(N.t('sub_code'), N.t('code_note')) +
+            '<input id="codebox" readonly value="' + N.esc(r.code) + '" style="direction:ltr;text-align:center;letter-spacing:6px;font-size:22px;font-weight:700">' +
+            '<div class="tiny" style="margin-top:8px">' + (r.kind === 'trial' ? N.t('code_kind_trial') : N.t('code_kind_paid')) + ' · ' + r.days + ' ' + N.t('day') + ' · ' + N.t('ends') + ' ' + r.ends + '</div>' +
+            '<div class="row" style="gap:8px;margin-top:10px"><button class="btn primary grow" data-act="code-copy">' + N.t('code_copy') + '</button></div>');
+        });
+        break;
+      }
+      case 'code-copy': {
+        var cb = document.getElementById('codebox');
+        if (cb) { cb.select(); try { document.execCommand('copy'); } catch (e9) {} if (navigator.clipboard) navigator.clipboard.writeText(cb.value).catch(function () {}); N.toast(N.t('copied')); }
+        break;
+      }
       case 'invite-new':
         U.sheet(U.sheetHead(N.t('invite_title'), N.t('invite_hint')) +
           '<form id="invf" class="stack"><div class="field"><label>' + N.t('invite_email') + '</label>' +

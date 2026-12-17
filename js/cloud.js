@@ -8,7 +8,8 @@ window.NOVA_CLOUD = (function () {
   var KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsZGNpdmtjdHluZGJna2R5ZGFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NDI0NjEsImV4cCI6MjExMjQxODQ2MX0.OCh6g6u7azmvy4qBo-iTLjde3u6c7WtHIqw0zHT2snk';
   var LS = 'nova.clinic.auth';
   var st = { token: '', refresh: '', exp: 0, email: '', user: '', org: '', role: '', roles: [], activeRole: '',
-    on: false, err: '', busy: false, audit: {}, auditAt: {}, members: [], team: null, owner: false, teamAt: 0 };
+    on: false, err: '', busy: false, audit: {}, auditAt: {}, members: [], team: null, owner: false, teamAt: 0,
+    msgs: {}, msgsAt: {} };
 
   function load() {
     try {
@@ -368,6 +369,29 @@ window.NOVA_CLOUD = (function () {
     });
   }
 
+  function patientMessages(pid) {
+    return req('/rest/v1/messages?select=id,sender,body,at,photo&patient_id=eq.' + encodeURIComponent(pid) + '&order=at.asc&limit=100').then(function (r) {
+      var list = (r.status === 200 && r.json) ? r.json : [];
+      st.msgs[pid] = list; st.msgsAt[pid] = Date.now();
+      return list;
+    }).catch(function () { return st.msgs[pid] || []; });
+  }
+
+  function sendMessage(pid, body) {
+    if (!st.org) return Promise.resolve(false);
+    return req('/rest/v1/messages', { method: 'POST', headers: { prefer: 'return=minimal' }, body: [{
+      id: 'c_' + Math.random().toString(36).slice(2, 10), org_id: st.org, patient_id: pid,
+      sender: 'clinic', body: String(body || ''), seen_clinic: true
+    }] }).then(function (r) { return r.status < 300; }).catch(function () { return false; });
+  }
+
+  function issueCode(pid, days, kind, planId) {
+    return rpc('issue_code', { p_patient: pid, p_days: days, p_plan: planId || null, p_kind: kind || 'paid' }).then(function (r) {
+      if (r.status < 300 && r.json && r.json.ok) return r.json;
+      return { ok: false, err: (r.json && r.json.message) || ('HTTP ' + r.status) };
+    });
+  }
+
   function memberAccess(id) {
     return req('/rest/v1/patient_access?select=patient_id&member_id=eq.' + encodeURIComponent(id)).then(function (r) {
       return (r.status === 200 && r.json) ? r.json.map(function (x) { return x.patient_id; }) : [];
@@ -385,7 +409,8 @@ window.NOVA_CLOUD = (function () {
 
   return { st: st, load: load, whoami: whoami, loadAudit: loadAudit, setRole: setRole, members: members,
     team: team, isOwner: isOwner, createInvite: createInvite, acceptInvite: acceptInvite,
-    removeMember: removeMember, setMemberPatients: setMemberPatients, auditAll: auditAll, memberAccess: memberAccess, signUp: signUp, signIn: signIn, signOut: signOut,
+    removeMember: removeMember, setMemberPatients: setMemberPatients, auditAll: auditAll, memberAccess: memberAccess,
+    patientMessages: patientMessages, sendMessage: sendMessage, issueCode: issueCode, signUp: signUp, signIn: signIn, signOut: signOut,
     refresh: refresh, ensure: ensure, loadAll: loadAll, saveDoc: saveDoc, takeHash: takeHash, clear: clear,
     pull: pull, push: push };
 })();

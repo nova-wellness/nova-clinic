@@ -1,6 +1,6 @@
 /* Nova Clinic — offline shell */
-const CACHE = 'nova-clinic-v21';
-const SHELL = ['./','index.html','css/app.css?v=21','js/core.js?v=21','js/ui.js?v=21','js/cloud.js?v=21','js/sync.js?v=21','js/plan.js?v=21','js/views.js?v=21','js/app.js?v=21','manifest.webmanifest','icon.svg'];
+const CACHE = 'nova-clinic-v22';
+const SHELL = ['./','index.html','css/app.css?v=22','js/core.js?v=22','js/ui.js?v=22','js/cloud.js?v=22','js/sync.js?v=22','js/plan.js?v=22','js/views.js?v=22','js/app.js?v=22','patient.html','js/patient.js?v=22','manifest.webmanifest','icon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(()=>self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });
 self.addEventListener('fetch', e => {

@@ -170,7 +170,8 @@ window.NOVA_VIEWS = (function () {
       (p.age ? '<span class="dot-sep">' + p.age + ' ' + N.t('years') + '</span>' : '') +
       (p.height ? '<span class="dot-sep">' + p.height + ' ' + N.t('cm') + '</span>' : '') +
       (p.phone ? '<span class="dot-sep">' + N.esc(p.phone) + '</span>' : '') + '</div></div>' +
-      '<button class="icon-btn" data-act="edit-patient" data-id="' + p.id + '">' + U.icon('edit') + '</button></div>';
+      '<div class="row" style="gap:6px"><button class="btn sm" data-act="issue-code" data-id="' + p.id + '">' + N.t('sub_code') + '</button>' +
+      '<button class="icon-btn" data-act="edit-patient" data-id="' + p.id + '">' + U.icon('edit') + '</button></div></div>';
     html += '<div class="metrics" style="margin-top:13px">' +
       '<div class="metric"><div class="v tnum">' + (lm ? N.nf(N.num(lm.w)) : '—') + '</div><div class="k">' + N.t('weight') + ' · ' + N.t('kg') + '</div>' +
       '<div class="d">' + (pm ? delta(N.num(lm.w), N.num(pm.w)) : '') + '</div></div>' +
@@ -257,6 +258,7 @@ window.NOVA_VIEWS = (function () {
     if (p.notes) html += '<div class="tiny" style="white-space:pre-wrap;margin-top:6px">' + N.esc(p.notes) + '</div>';
     html += '</div>';
 
+    html += msgCard(p);
     html += auditCard(p);
 
     var s = N.fuStatus(p);
@@ -541,6 +543,25 @@ window.NOVA_VIEWS = (function () {
       out.push(label + ': ' + fa + ' ← ' + fb);
     });
     return out.join(' · ');
+  }
+
+  function msgCard(p) {
+    var CL = window.NOVA_CLOUD;
+    if (!CL || !CL.st.on) return '';
+    var list = CL.st.msgs[p.id];
+    var html = '<div class="card" style="margin-bottom:10px"><div class="row between" style="margin-bottom:8px">' +
+      '<div class="h3">' + N.t('msgs') + '</div>' + (list ? '<span class="chip">' + list.length + '</span>' : '') + '</div>';
+    if (!list) return html + '<div class="tiny">' + N.t('audit_loading') + '</div></div>';
+    if (!list.length) html += '<div class="tiny" style="margin-bottom:8px">' + N.t('no_msgs') + '</div>';
+    else html += '<div style="max-height:260px;overflow:auto;margin-bottom:8px">' + list.map(function (m) {
+      var mine = m.sender === 'clinic';
+      return '<div class="msg ' + (mine ? 'me' : 'her') + '">' + N.esc(m.body) +
+        (m.photo ? '<img src="' + N.esc(m.photo) + '" style="width:100%;border-radius:12px;margin-top:6px">' : '') +
+        '<span class="t">' + (m.at ? N.fmtDate(N.isoOf(new Date(m.at))) + ' · ' + new Date(m.at).toTimeString().slice(0, 5) : '') + '</span></div>';
+    }).join('') + '</div>';
+    html += '<form id="msgreply" class="row" style="gap:8px"><input name="t" class="grow" placeholder="' + N.t('msg_ph') + '">' +
+      '<button class="btn sm primary" type="submit">' + N.t('send') + '</button></form></div>';
+    return html;
   }
 
   function auditCard(p) {

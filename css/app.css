@@ -350,3 +350,9 @@ body.has-fab .app{padding-bottom:calc(var(--nav-h) + 92px + env(safe-area-inset-
 .pmeta > span,.it-sub > span{padding-inline-end:8px;margin-inline-end:8px;border-inline-end:1px solid var(--line-2)}
 .pmeta > span:last-child,.it-sub > span:last-child{border:0;padding:0;margin:0}
 .dot-sep::before{content:none}
+
+/* patient thread */
+.msg{max-width:82%;padding:9px 12px;border-radius:16px;margin-bottom:8px;font-size:13.5px;line-height:1.6}
+.msg.me{margin-inline-start:auto;background:linear-gradient(135deg,#10b981,#2dd4bf);color:#04231b}
+.msg.her{background:rgba(255,255,255,.06);color:var(--ink)}
+.msg .t{display:block;font-size:10px;opacity:.65;margin-top:3px}
