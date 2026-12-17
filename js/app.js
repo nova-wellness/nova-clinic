@@ -44,6 +44,9 @@
       else if (r.name === 'templates') html = V.templates();
       else if (r.name === 'settings') html = V.settings();
       else if (r.name === 'auth') html = V.auth();
+      else if (r.name === 'team') html = V.team();
+      else if (r.name === 'audit') html = V.audit();
+      else if (r.name === 'join') html = V.join(r.params[0] || '');
       else if (r.name === 'report') html = V.report(r.params[0], r.params[1]);
       else html = V.dash();
     } catch (err) {
@@ -52,11 +55,18 @@
     app.innerHTML = html;
     var af = document.getElementById('authform');
     if (af) af.addEventListener('submit', doAuth);
+    var jf = document.getElementById('joinform');
+    if (jf) jf.addEventListener('submit', doJoin);
     document.body.classList.toggle('has-nav', r.name !== 'lock' && r.name !== 'report' && r.name !== 'share');
     document.body.classList.toggle('has-fab', r.name === 'dash' || r.name === 'patients');
     if (ui.pinErr) { var lb = document.getElementById('lockbox'); if (lb) lb.classList.add('shake'); }
     if (r.name !== 'patients') window.scrollTo(0, 0);
     if (r.name === 'settings' && SY && SY.st.on && Date.now() - (SY.st.devicesAt || 0) > 4000) SY.refreshDevices();
+    if (r.name === 'team' && CL && CL.st.on && Date.now() - (CL.st.teamAt || 0) > 3000) { CL.st.teamAt = Date.now(); CL.team().then(function () { render(); }); }
+    if (r.name === 'audit' && CL && CL.st.on && Date.now() - (ui.auditAt || 0) > 3000) {
+      ui.auditAt = Date.now();
+      CL.auditAll(ui.audit).then(function (rows) { ui.auditRows = rows; render(); });
+    }
     if (r.name === 'settings' && CL && CL.st.on && Date.now() - (CL.st.membersAt || 0) > 5000) { CL.st.membersAt = Date.now(); CL.members().then(function () { render(); }); }
     if (r.name === 'p' && CL && CL.st.on && (r.params[1] || 'overview') === 'overview' && r.params[0]) {
       var pid = r.params[0];
@@ -467,6 +477,86 @@
         ui.authMode = el.getAttribute('data-m') || 'in';
         render();
         break;
+      case 'invite-new':
+        U.sheet(U.sheetHead(N.t('invite_title'), N.t('invite_hint')) +
+          '<form id="invf" class="stack"><div class="field"><label>' + N.t('invite_email') + '</label>' +
+          '<input name="email" type="email" dir="ltr" style="text-align:start"></div>' +
+          '<div class="field"><label>' + N.t('invite_role') + '</label><select name="role">' +
+          '<option value="practitioner">' + N.t('role_practitioner') + '</option>' +
+          '<option value="patient">' + N.t('role_patient') + '</option></select></div>' +
+          '<button class="btn primary block" type="submit">' + N.t('invite_make') + '</button></form>');
+        document.getElementById('invf').addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          var f = new FormData(ev.target);
+          CL.createInvite(String(f.get('email') || ''), String(f.get('role') || 'practitioner')).then(function (r) {
+            if (!r.ok) { N.toast(N.t('invite_bad')); return; }
+            var link = location.origin + location.pathname + '#/join/' + r.token;
+            U.sheet(U.sheetHead(N.t('invite_link'), N.t('invite_hint')) +
+              '<input id="invitebox" readonly value="' + N.esc(link) + '" style="direction:ltr;font-size:12px">' +
+              '<div class="row" style="gap:8px;margin-top:10px">' +
+              '<button class="btn primary grow" data-act="invite-copy">' + N.t('invite_copy') + '</button></div>');
+          });
+        });
+        break;
+      case 'invite-copy': {
+        var ib = document.getElementById('invitebox');
+        if (ib) { ib.select(); try { document.execCommand('copy'); } catch (e3) {} if (navigator.clipboard) navigator.clipboard.writeText(ib.value).catch(function () {}); N.toast(N.t('copied')); }
+        break;
+      }
+      case 'team-patients': {
+        var mid = el.getAttribute('data-id');
+        CL.memberAccess(mid).then(function (have) {
+          U.sheet(U.sheetHead(N.t('team_pick'), N.t('team_assigned')) +
+            '<div class="stack">' + (S.data.patients || []).map(function (p) {
+              var on = have.indexOf(p.id) >= 0;
+              return '<label class="item" style="gap:10px"><input type="checkbox" data-pid="' + p.id + '"' + (on ? ' checked' : '') + '>' +
+                '<div class="grow"><div class="it-name">' + N.esc(p.name) + '</div></div></label>';
+            }).join('') + '</div>' +
+            '<button class="btn primary block" style="margin-top:10px" data-act="team-save" data-id="' + mid + '">' + N.t('save') + '</button>' +
+            '<div class="tiny" style="margin-top:8px">' + N.t('team_all_note') + '</div>');
+        });
+        break;
+      }
+      case 'team-save': {
+        var id2 = el.getAttribute('data-id');
+        var boxes = document.querySelectorAll('#sheet input[data-pid]');
+        var ids = [];
+        for (var i = 0; i < boxes.length; i++) if (boxes[i].checked) ids.push(boxes[i].getAttribute('data-pid'));
+        CL.setMemberPatients(id2, ids).then(function (r) {
+          close();
+          N.toast(r.ok ? N.t('saved') : N.t('auth_bad'));
+          CL.team().then(function () { render(); });
+        });
+        break;
+      }
+      case 'team-remove':
+        CL.removeMember(el.getAttribute('data-id')).then(function (ok) {
+          N.toast(ok ? N.t('team_removed') : N.t('auth_bad'));
+          CL.team().then(function () { render(); });
+        });
+        break;
+      case 'audit-apply': {
+        var ps = document.getElementById('audit-patient'), pf = document.getElementById('audit-from'), pt = document.getElementById('audit-to');
+        ui.audit = { patient: ps ? ps.value : '', from: pf ? pf.value : '', to: pt ? pt.value : '' };
+        ui.auditAt = 0; ui.auditRows = null; render();
+        break;
+      }
+      case 'audit-export': {
+        var rows = ui.auditRows || [];
+        var head = 'at,action,patient,actor,role,before,after\n';
+        var csv = head + rows.map(function (a) {
+          var pn = (N.S.data.patients || []).filter(function (p) { return p.id === a.patient_id; })[0];
+          return [a.at, a.action, (pn ? pn.name : a.patient_id || ''), a.actor_email || '', a.role || '',
+            '"' + JSON.stringify(a.before || {}).replace(/"/g, '""') + '"',
+            '"' + JSON.stringify(a.after || {}).replace(/"/g, '""') + '"'].join(',');
+        }).join('\n');
+        var blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+        var aa = document.createElement('a'); aa.href = URL.createObjectURL(blob);
+        aa.download = 'nova-audit-' + N.todayISO() + '.csv'; document.body.appendChild(aa); aa.click(); aa.remove();
+        N.toast(N.t('audit_exported'));
+        break;
+      }
+      case 'join-accept': acceptPendingInvite(el.getAttribute('data-t')); break;
       case 'role-switch': {
         var CL2 = window.NOVA_CLOUD;
         if (!CL2 || !CL2.st.on) break;
@@ -549,6 +639,39 @@
     });
   }
 
+  function doJoin(e) {
+    e.preventDefault();
+    var token = e.target.querySelector('button[type=submit]').getAttribute('data-t') || '';
+    var f = new FormData(e.target);
+    var email = String(f.get('email') || '').trim().toLowerCase();
+    var pass = String(f.get('pass') || '');
+    if (!email || pass.length < 6) { N.toast(N.t('auth_bad')); return; }
+    try { localStorage.setItem('nova.invite', token); } catch (err) {}
+    U.sheet(U.sheetHead(N.t('join_title'), '') + '<div class="center" style="padding:16px 0"><span class="chip tq">' + N.t('sync_joining') + '</span></div>');
+    CL.signUp(email, pass, '').then(function (r) {
+      close();
+      if (!r.ok) { N.toast(r.err === 'network' ? N.t('auth_net') : N.t('auth_bad')); return; }
+      if (r.needsConfirm) { N.toast(N.t('auth_confirm_sent')); ui.authMode = 'in'; location.hash = '#/auth'; render(); return; }
+      acceptPendingInvite(token);
+    });
+  }
+
+  function acceptPendingInvite(token) {
+    if (!token || !CL || !CL.st.on) return;
+    CL.acceptInvite(token).then(function (r) {
+      if (r && r.ok) {
+        try { localStorage.removeItem('nova.invite'); } catch (e) {}
+        N.toast(N.t('join_ok'));
+        CL.whoami().then(function () {
+          CL.pull().then(function (doc) { if (doc) { S.data = doc; N.save(); } location.hash = '#/patients'; render(); });
+        });
+      } else {
+        N.toast(r && r.why === 'invite_other_email' ? N.t('join_other') : N.t('join_bad'));
+        render();
+      }
+    });
+  }
+
   function doPin() {
     var pin = ui.pin;
     if (pin.length < 4) { ui.pinErr = N.t('set_pin_sub'); render(); return; }
@@ -591,6 +714,10 @@
   render();
   if (SY && SY.st.on) setTimeout(function () { SY.pull(true); }, 700);
   if (CL && CL.st.on && SY && SY.st.on) SY.stop();
+  if (CL && CL.st.on) {
+    var pend = null; try { pend = localStorage.getItem('nova.invite'); } catch (e) {}
+    if (pend) setTimeout(function () { acceptPendingInvite(pend); }, 1200);
+  }
   if (CL && CL.st.on) setTimeout(function () {
     CL.pull().then(function (doc) {
       if (!doc) return;

@@ -554,6 +554,84 @@ window.NOVA_VIEWS = (function () {
     return html + '</div>';
   }
 
+  /* ================= TEAM ================= */
+  V.team = function () {
+    var CL = window.NOVA_CLOUD;
+    var list = (CL && CL.st.team) || null;
+    var html = U.topbar({ back: true, title: N.t('team_title'), sub: N.t('team_sub') }) + '<div class="page">';
+    if (!CL || !CL.st.on) return html + U.empty('users', N.t('team_off'), '', '') + '</div>';
+    if (!CL.st.owner) return html + U.empty('users', N.t('team_owner_only'), '', '') + '</div>';
+    html += '<div class="row" style="gap:8px;margin-bottom:12px">' +
+      '<button class="btn primary grow" data-act="invite-new">+ ' + N.t('team_invite') + '</button></div>';
+    if (!list) return html + '<div class="tiny">' + N.t('team_loading') + '</div></div>';
+    html += list.map(function (m) {
+      var when = m.last ? N.fmtDate(N.isoOf(new Date(m.last))) : N.t('team_never');
+      var assigned = Number(m.assigned || 0);
+      return '<div class="card" style="margin-bottom:10px">' +
+        '<div class="row between" style="margin-bottom:4px"><div class="grow">' +
+        '<div class="pname" style="font-size:15px;direction:ltr;text-align:start">' + N.esc(m.email || m.user_id) + '</div>' +
+        '<div class="tiny">' + (m.owner ? N.t('team_owner') : (m.role === 'patient' ? N.t('role_patient') : N.t('role_practitioner'))) + '</div></div>' +
+        (m.owner ? '<span class="chip em">' + N.t('team_you') + '</span>' : '') + '</div>' +
+        '<div class="row between" style="margin-top:6px"><span class="tiny">' + N.t('team_assigned') + ': ' + (assigned ? assigned : N.t('team_all')) + '</span>' +
+        '<span class="tiny">' + N.t('team_last') + ': ' + when + '</span></div>' +
+        (m.owner ? '' : '<div class="row" style="gap:8px;margin-top:10px">' +
+          '<button class="btn sm grow" data-act="team-patients" data-id="' + m.user_id + '">' + N.t('team_pick') + '</button>' +
+          '<button class="btn sm ghost" data-act="team-remove" data-id="' + m.user_id + '" style="color:var(--bad)">' + N.t('team_remove') + '</button></div>') +
+        '</div>';
+    }).join('');
+    return html + '</div>';
+  };
+
+  V.join = function (token) {
+    var CL = window.NOVA_CLOUD;
+    var html = '<div class="page" style="max-width:520px;margin:0 auto">' +
+      '<div class="center" style="padding:8px 0 16px"><div class="brand" style="font-size:26px;letter-spacing:4px">NOVA</div>' +
+      '<div class="tiny">' + N.t('join_title') + '</div></div>' +
+      '<div class="card"><div class="tiny" style="margin-bottom:12px">' + N.t('join_hint') + '</div>';
+    if (CL && CL.st.on) {
+      html += '<button class="btn primary block" data-act="join-accept" data-t="' + N.esc(token) + '">' + N.t('join_go') + '</button>';
+    } else {
+      html += '<form id="joinform" class="stack">' +
+        '<div class="field"><label>' + N.t('auth_email') + '</label><input name="email" type="email" dir="ltr" style="text-align:start"></div>' +
+        '<div class="field"><label>' + N.t('auth_pass') + '</label><input name="pass" type="password" dir="ltr" style="text-align:start"></div>' +
+        '<button class="btn primary block" type="submit" data-t="' + N.esc(token) + '">' + N.t('join_create') + '</button></form>' +
+        '<div class="tiny" style="margin-top:10px">' + N.t('join_note') + '</div>';
+    }
+    return html + '</div></div>';
+  };
+
+  V.audit = function () {
+    var CL = window.NOVA_CLOUD, ui = N.S.ui;
+    var f = ui.audit || (ui.audit = { patient: '', from: '', to: '' });
+    var html = U.topbar({ back: true, title: N.t('audit_all'), sub: N.t('audit_all_sub') }) + '<div class="page">';
+    html += '<div class="card" style="margin-bottom:10px"><div class="row" style="gap:8px;flex-wrap:wrap">' +
+      '<select id="audit-patient" class="grow" style="min-width:140px"><option value="">' + N.t('audit_any_patient') + '</option>' +
+      (N.S.data.patients || []).map(function (p) { return '<option value="' + p.id + '"' + (f.patient === p.id ? ' selected' : '') + '>' + N.esc(p.name) + '</option>'; }).join('') +
+      '</select>' +
+      '<input id="audit-from" type="date" value="' + N.esc(f.from || '') + '">' +
+      '<input id="audit-to" type="date" value="' + N.esc(f.to || '') + '">' +
+      '<button class="btn sm primary" data-act="audit-apply">' + N.t('apply') + '</button>' +
+      '<button class="btn sm ghost" data-act="audit-export">' + U.icon('download') + ' CSV</button>' +
+      '</div></div>';
+    var list = ui.auditRows;
+    if (!list) return html + '<div class="tiny">' + N.t('audit_loading') + '</div></div>';
+    if (!list.length) return html + '<div class="card"><div class="tiny">' + N.t('audit_none') + '</div></div></div>';
+    var byId = {};
+    (N.S.data.patients || []).forEach(function (p) { byId[p.id] = p.name; });
+    html += '<div class="card"><div class="row between" style="margin-bottom:8px"><div class="h3">' + N.t('audit_all') + '</div>' +
+      '<span class="chip">' + list.length + '</span></div>' +
+      list.map(function (a) {
+        var when = a.at ? N.fmtDate(N.isoOf(new Date(a.at))) + ' · ' + new Date(a.at).toTimeString().slice(0, 5) : '';
+        var diff = a.action.slice(-6) === 'update' ? diffLine(a.before, a.after) : '';
+        return '<div style="padding:8px 0;border-top:1px solid rgba(255,255,255,.06)">' +
+          '<div class="row between"><div class="tiny" style="color:var(--ink)">' + N.esc(actLabel(a.action)) +
+          (byId[a.patient_id] ? ' · ' + N.esc(byId[a.patient_id]) : '') + '</div><div class="tiny">' + when + '</div></div>' +
+          (diff ? '<div class="tiny" style="margin-top:3px">' + N.esc(diff) + '</div>' : '') +
+          '<div class="tiny" style="margin-top:2px;opacity:.65">' + N.esc(String(a.actor_email || '').split('@')[0]) + '</div></div>';
+      }).join('') + '</div></div>';
+    return html;
+  };
+
   /* ================= SETTINGS ================= */
   V.settings = function () {
     var pr = N.S.data.profile, ps = allPatients();
@@ -578,6 +656,14 @@ window.NOVA_VIEWS = (function () {
       '<div class="hr"></div><button class="btn sm ghost block" data-act="lock">' + U.icon('lock') + ' ' + N.t('lock') + '</button></div>';
 
     html += accountCard();
+    if (window.NOVA_CLOUD && window.NOVA_CLOUD.st.on && window.NOVA_CLOUD.st.owner) {
+      html += '<div class="card" style="margin-bottom:10px"><div class="row between"><div><div class="h3">' + N.t('team_title') + '</div>' +
+        '<div class="tiny">' + N.t('team_sub') + '</div></div>' +
+        '<button class="btn sm" data-act="nav" data-r="team">' + N.t('open') + '</button></div></div>';
+      html += '<div class="card" style="margin-bottom:10px"><div class="row between"><div><div class="h3">' + N.t('audit_all') + '</div>' +
+        '<div class="tiny">' + N.t('audit_all_sub') + '</div></div>' +
+        '<button class="btn sm" data-act="nav" data-r="audit">' + N.t('open') + '</button></div></div>';
+    }
     html += syncCard();
     html += '<div class="card" style="margin-bottom:10px"><div class="h3" style="margin-bottom:4px">' + N.t('backup') + '</div>' +
       '<div class="tiny" style="margin-bottom:10px">' + N.t('backup_hint') + '</div>' +

@@ -8,7 +8,7 @@ window.NOVA_CLOUD = (function () {
   var KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsZGNpdmtjdHluZGJna2R5ZGFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NDI0NjEsImV4cCI6MjExMjQxODQ2MX0.OCh6g6u7azmvy4qBo-iTLjde3u6c7WtHIqw0zHT2snk';
   var LS = 'nova.clinic.auth';
   var st = { token: '', refresh: '', exp: 0, email: '', user: '', org: '', role: '', roles: [], activeRole: '',
-    on: false, err: '', busy: false, audit: {}, auditAt: {}, members: [] };
+    on: false, err: '', busy: false, audit: {}, auditAt: {}, members: [], team: null, owner: false, teamAt: 0 };
 
   function load() {
     try {
@@ -87,7 +87,7 @@ window.NOVA_CLOUD = (function () {
         st.activeRole = r.json[0].active_role || st.role;
         if (r.json[0].email) st.email = r.json[0].email;
         keep();
-        return true;
+        return isOwner().then(function () { return true; });
       }
       if (r.status === 401) { clear(); return false; }
       return false;
@@ -321,7 +321,71 @@ window.NOVA_CLOUD = (function () {
     }).catch(function () { return st.members; });
   }
 
-  return { st: st, load: load, whoami: whoami, loadAudit: loadAudit, setRole: setRole, members: members, signUp: signUp, signIn: signIn, signOut: signOut,
+  function rpc(fn, body) {
+    return req('/rest/v1/rpc/' + fn, { method: 'POST', body: body || {} }).then(function (r) {
+      return { status: r.status, json: r.json };
+    }).catch(function () { return { status: 0, json: null }; });
+  }
+
+  function team() {
+    return rpc('team').then(function (r) {
+      if (r.status < 300 && r.json) { st.team = r.json; st.teamAt = Date.now(); }
+      return st.team || [];
+    });
+  }
+
+  function isOwner() {
+    return rpc('is_owner').then(function (r) {
+      st.owner = (r.status < 300 && r.json === true);
+      return st.owner;
+    });
+  }
+
+  function createInvite(email, role) {
+    return rpc('create_invite', { p_email: email || '', p_role: role || 'practitioner' }).then(function (r) {
+      if (r.status < 300 && r.json && r.json.ok) return { ok: true, token: r.json.token };
+      return { ok: false, err: (r.json && (r.json.message || r.json.error)) || ('HTTP ' + r.status) };
+    });
+  }
+
+  function acceptInvite(token) {
+    return rpc('accept_invite', { p_token: String(token || '') }).then(function (r) {
+      if (r.status < 300 && r.json) return r.json;
+      return { ok: false, why: (r.json && r.json.message) || ('HTTP ' + r.status) };
+    });
+  }
+
+  function removeMember(id) {
+    return rpc('remove_member', { p_member: id }).then(function (r) {
+      return r.status < 300 && r.json === true;
+    });
+  }
+
+  function setMemberPatients(id, ids) {
+    return rpc('set_member_patients', { p_member: id, p_patients: ids || [] }).then(function (r) {
+      if (r.status < 300) return { ok: true, n: r.json };
+      return { ok: false, err: (r.json && r.json.message) || ('HTTP ' + r.status) };
+    });
+  }
+
+  function memberAccess(id) {
+    return req('/rest/v1/patient_access?select=patient_id&member_id=eq.' + encodeURIComponent(id)).then(function (r) {
+      return (r.status === 200 && r.json) ? r.json.map(function (x) { return x.patient_id; }) : [];
+    }).catch(function () { return []; });
+  }
+
+  function auditAll(f) {
+    f = f || {};
+    var q = '/rest/v1/audit?select=id,action,actor_email,role,at,before,after,patient_id&order=at.desc&limit=200';
+    if (f.patient) q += '&patient_id=eq.' + encodeURIComponent(f.patient);
+    if (f.from) q += '&at=gte.' + encodeURIComponent(f.from + 'T00:00:00');
+    if (f.to) q += '&at=lte.' + encodeURIComponent(f.to + 'T23:59:59');
+    return req(q).then(function (r) { return (r.status === 200 && r.json) ? r.json : []; }).catch(function () { return []; });
+  }
+
+  return { st: st, load: load, whoami: whoami, loadAudit: loadAudit, setRole: setRole, members: members,
+    team: team, isOwner: isOwner, createInvite: createInvite, acceptInvite: acceptInvite,
+    removeMember: removeMember, setMemberPatients: setMemberPatients, auditAll: auditAll, memberAccess: memberAccess, signUp: signUp, signIn: signIn, signOut: signOut,
     refresh: refresh, ensure: ensure, loadAll: loadAll, saveDoc: saveDoc, takeHash: takeHash, clear: clear,
     pull: pull, push: push };
 })();
