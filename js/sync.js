@@ -21,6 +21,12 @@ window.NOVA_SYNC = (function () {
     return out.toUpperCase().replace(/(.{5})(?=.)/g, '$1-');
   }
 
+  function payload() {
+    var d = JSON.parse(JSON.stringify(S.data));
+    if (d.profile) delete d.profile.pin;
+    return d;
+  }
+
   function api(op, data) {
     return fetch(EP, {
       method: 'POST',
@@ -59,6 +65,8 @@ window.NOVA_SYNC = (function () {
     (older.templates || []).forEach(function (x) { if (!t[x.id]) t[x.id] = x; });
     out.templates = Object.keys(t).map(function (k) { return t[k]; }).filter(function (x) { return !tomb[x.id]; });
     out.savedAt = Math.max(a.savedAt || 0, b.savedAt || 0);
+    out.profile = out.profile || {};
+    if (a.profile && a.profile.pin) out.profile.pin = a.profile.pin;
     return out;
   }
 
@@ -84,13 +92,13 @@ window.NOVA_SYNC = (function () {
   }
 
   function pushOnce() {
-    return api('push', S.data).then(function (r) {
+    return api('push', payload()).then(function (r) {
       if (r.status === 200) { st.rev = r.json.rev; st.last = Date.now(); st.err = ''; keep(); return true; }
       if (r.status === 409) {
         var merged = merge(S.data, r.json.data);
         S.data = merged; N.save(); N.render();
         st.rev = r.json.rev || 0; keep();
-        return api('push', S.data).then(function (r2) {
+        return api('push', payload()).then(function (r2) {
           if (r2.status === 200) { st.rev = r2.json.rev; st.last = Date.now(); st.err = ''; keep(); return true; }
           st.err = 'conflict'; return false;
         });
@@ -114,7 +122,7 @@ window.NOVA_SYNC = (function () {
 
   function startNew() {
     st.key = genKey(); st.rev = 0; st.on = true; keep();
-    return api('pair', S.data).then(function (r) {
+    return api('pair', payload()).then(function (r) {
       if (r.status === 200) { st.last = Date.now(); keep(); return true; }
       st.err = (r.json && r.json.error) || ('HTTP ' + r.status); st.on = false; keep(); return false;
     }).catch(function () { st.err = 'network'; st.on = false; keep(); return false; });
