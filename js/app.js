@@ -51,6 +51,7 @@
     document.body.classList.toggle('has-fab', r.name === 'dash' || r.name === 'patients');
     if (ui.pinErr) { var lb = document.getElementById('lockbox'); if (lb) lb.classList.add('shake'); }
     if (r.name !== 'patients') window.scrollTo(0, 0);
+    if (r.name === 'settings' && SY && SY.st.on && Date.now() - (SY.st.devicesAt || 0) > 4000) SY.refreshDevices();
   }
   window.NOVA_RENDER = render;
   window.addEventListener('hashchange', function () { render(); });
@@ -226,13 +227,15 @@
   }
 
   function syncCodeSheet() {
-    var k = SY.st.key || '';
-    var msg = (ui.lang === 'en' ? 'Nova Clinic sync code: ' : 'كود مزامنة نوفا كلينك: ') + k;
-    U.sheet(U.sheetHead(N.t('sync_code'), N.t('sync_code_hint')) +
-      '<input id="syncbox" readonly value="' + N.esc(k) + '" style="direction:ltr;letter-spacing:1.5px;text-align:center;font-weight:700">' +
-      '<div class="row" style="gap:8px;margin-top:10px">' +
-      '<button class="btn primary grow" data-act="sync-copy">' + N.t('sync_copy') + '</button>' +
-      '<a class="btn grow" href="' + V.helpers.waLink(msg) + '" target="_blank" rel="noopener">' + U.icon('wa') + ' ' + N.t('wa') + '</a></div>');
+    U.sheet(U.sheetHead(N.t('sync_code'), '') + '<div class="center" style="padding:16px 0"><span class="chip tq">' + N.t('sync_joining') + '</span></div>');
+    SY.makeCode().then(function (r) {
+      if (!r.ok) { close(); N.toast(N.t('sync_bad')); render(); return; }
+      U.sheet(U.sheetHead(N.t('sync_code'), N.t('sync_code_hint')) +
+        '<input id="syncbox" readonly value="' + N.esc(r.code) + '" style="direction:ltr;letter-spacing:7px;text-align:center;font-weight:700;font-size:22px">' +
+        '<div class="tiny" style="margin-top:8px">' + N.t('sync_code_once') + '</div>' +
+        '<div class="row" style="gap:8px;margin-top:10px">' +
+        '<button class="btn primary grow" data-act="sync-copy">' + N.t('sync_copy') + '</button></div>');
+    });
   }
 
   function newPlanSheet() {
@@ -423,24 +426,34 @@
         U.sheet(U.sheetHead(N.t('sync_start'), N.t('sync_off_text')) + '<div class="center" style="padding:16px 0"><span class="chip tq">' + N.t('sync_joining') + '</span></div>');
         SY.startNew().then(function (ok) {
           close(); render();
-          if (ok) { N.toast(N.t('sync_done')); syncCodeSheet(); } else N.toast(N.t('sync_offline'));
+          if (ok) { N.toast(N.t('sync_on')); SY.refreshDevices(); } else N.toast(N.t('sync_offline'));
         });
         break;
       case 'sync-join':
-        U.sheet(U.sheetHead(N.t('sync_join'), N.t('sync_off_text')) +
+        U.sheet(U.sheetHead(N.t('sync_join'), N.t('sync_join_hint')) +
           '<form id="jsync" class="stack"><div class="field"><label>' + N.t('sync_code') + '</label>' +
-          '<input name="k" autocomplete="off" autocapitalize="characters" style="direction:ltr;letter-spacing:1px" placeholder="XXXXX-XXXXX-XXXXX-XXXXX"></div>' +
-          '<button class="btn primary block" type="submit">' + N.t('sync_start') + '</button></form>');
+          '<input name="k" autocomplete="off" autocapitalize="characters" inputmode="text" style="direction:ltr;letter-spacing:4px;text-align:center;font-size:20px;font-weight:700" placeholder="XXXX-XXXX"></div>' +
+          '<button class="btn primary block" type="submit">' + N.t('sync_join_go') + '</button></form>');
         document.getElementById('jsync').addEventListener('submit', function (e) {
           e.preventDefault();
           var k = new FormData(e.target).get('k');
           U.sheet(U.sheetHead(N.t('sync_join'), '') + '<div class="center" style="padding:16px 0"><span class="chip tq">' + N.t('sync_joining') + '</span></div>');
-          SY.joinWith(k).then(function (ok) { close(); render(); N.toast(ok ? N.t('sync_done') : N.t('sync_bad')); });
+          SY.pairWith(k).then(function (r) {
+            close(); render();
+            if (r.ok) { N.toast(N.t('sync_done')); SY.refreshDevices(); return; }
+            N.toast(r.err === 'code_expired' ? N.t('sync_code_expired') : r.err === 'code_used' ? N.t('sync_code_used') : N.t('sync_bad'));
+          });
         });
         break;
       case 'sync-code': syncCodeSheet(); break;
       case 'sync-now': SY.pull().then(function (ok) { render(); N.toast(ok ? N.t('sync_done') : N.t('sync_offline')); }); break;
-      case 'sync-off': SY.stop(); render(); break;
+      case 'sync-off': SY.stop().then(function () { render(); }); render(); break;
+      case 'sync-revoke':
+        SY.revoke(el.getAttribute('data-id')).then(function (ok) {
+          if (ok) N.toast(N.t('sync_revoked')); else N.toast(N.t('sync_offline'));
+          SY.refreshDevices().then(function () { render(); });
+        });
+        break;
       case 'sync-copy': {
         var box2 = document.getElementById('syncbox');
         if (box2) { box2.select(); try { document.execCommand('copy'); } catch (e2) {} if (navigator.clipboard) navigator.clipboard.writeText(box2.value).catch(function () {}); N.toast(N.t('sync_saved')); }

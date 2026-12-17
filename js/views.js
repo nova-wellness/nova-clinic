@@ -404,18 +404,38 @@ window.NOVA_VIEWS = (function () {
     var html = '<div class="card" style="margin-bottom:10px"><div class="row between" style="margin-bottom:6px">' +
       '<div class="h3">' + N.t('sync_title') + '</div>' +
       (st.on ? '<span class="chip em">' + N.t('sync_connected') + '</span>' : '') + '</div>';
+
+    if (!st.on && st.needPair) {
+      html += '<div class="tiny" style="margin-bottom:10px;color:var(--warn)">' + N.t('sync_need_pair') + '</div>' +
+        '<button class="btn sm primary block" data-act="sync-join">' + N.t('sync_repair') + '</button>';
+      return html + '</div>';
+    }
     if (!st.on) {
       html += '<div class="tiny" style="margin-bottom:10px">' + N.t('sync_off_text') + '</div>' +
         '<div class="row" style="gap:8px"><button class="btn sm primary grow" data-act="sync-start">' + N.t('sync_start') + '</button>' +
         '<button class="btn sm ghost grow" data-act="sync-join">' + N.t('sync_join') + '</button></div>';
-    } else {
-      html += '<div class="tiny" style="margin-bottom:10px">' + N.t('sync_on_text') + '</div>' +
-        '<div class="row between" style="margin-bottom:10px"><span class="tiny">' + N.t('sync_last') + '</span>' +
-        '<span class="tiny">' + (st.last ? N.fmtDate(N.isoOf(new Date(st.last))) + ' · ' + new Date(st.last).toTimeString().slice(0, 5) : '—') + '</span></div>' +
-        '<div class="row" style="gap:8px;margin-bottom:8px"><button class="btn sm grow" data-act="sync-now">' + N.t('sync_now') + '</button>' +
-        '<button class="btn sm grow" data-act="sync-code">' + N.t('sync_code') + '</button></div>' +
-        '<button class="btn sm ghost block" data-act="sync-off" style="color:var(--bad)">' + N.t('sync_off') + '</button>';
+      return html + '</div>';
     }
+
+    html += '<div class="tiny" style="margin-bottom:10px">' + N.t('sync_on_text') + '</div>' +
+      '<div class="row between" style="margin-bottom:10px"><span class="tiny">' + N.t('sync_last') + '</span>' +
+      '<span class="tiny">' + (st.last ? N.fmtDate(N.isoOf(new Date(st.last))) + ' · ' + new Date(st.last).toTimeString().slice(0, 5) : '—') + '</span></div>' +
+      '<div class="row" style="gap:8px;margin-bottom:8px"><button class="btn sm grow" data-act="sync-now">' + N.t('sync_now') + '</button>' +
+      '<button class="btn sm grow" data-act="sync-code">' + N.t('sync_code') + '</button></div>';
+
+    var devs = (st.devices || []).filter(function (d) { return !d.revoked; });
+    if (devs.length) {
+      html += '<div class="hr"></div><div class="tiny" style="margin-bottom:6px">' + N.t('sync_devices') + '</div>' +
+        devs.map(function (d) {
+          var when = d.last_seen ? N.fmtDate(N.isoOf(new Date(d.last_seen))) + ' · ' + new Date(d.last_seen).toTimeString().slice(0, 5) : N.t('sync_never');
+          return '<div class="row between" style="gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.05)">' +
+            '<div class="grow"><div class="tiny" style="color:var(--ink)">' + N.esc(d.name || 'device') + (d.self ? ' · ' + N.t('sync_this_device') : '') + '</div>' +
+            '<div class="tiny">' + when + '</div></div>' +
+            (d.self ? '' : '<button class="btn sm ghost" data-act="sync-revoke" data-id="' + N.esc(d.id) + '" style="color:var(--bad)">' + N.t('sync_revoke') + '</button>') +
+            '</div>';
+        }).join('');
+    }
+    html += '<div class="hr"></div><button class="btn sm ghost block" data-act="sync-off" style="color:var(--bad)">' + N.t('sync_off') + '</button>';
     return html + '</div>';
   }
 
