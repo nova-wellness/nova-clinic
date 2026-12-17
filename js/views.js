@@ -595,7 +595,8 @@ window.NOVA_VIEWS = (function () {
         '<div class="field"><label>' + N.t('auth_email') + '</label><input name="email" type="email" dir="ltr" style="text-align:start"></div>' +
         '<div class="field"><label>' + N.t('auth_pass') + '</label><input name="pass" type="password" dir="ltr" style="text-align:start"></div>' +
         '<button class="btn primary block" type="submit" data-t="' + N.esc(token) + '">' + N.t('join_create') + '</button></form>' +
-        '<div class="tiny" style="margin-top:10px">' + N.t('join_note') + '</div>';
+        '<div class="tiny" style="margin-top:10px">' + N.t('join_note') + '</div>' +
+        '<button class="btn sm ghost block" style="margin-top:10px" data-act="join-signin" data-t="' + N.esc(token) + '">' + N.t('auth_signin') + '</button>';
     }
     return html + '</div></div>';
   };

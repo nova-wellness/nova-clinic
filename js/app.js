@@ -557,6 +557,10 @@
         break;
       }
       case 'join-accept': acceptPendingInvite(el.getAttribute('data-t')); break;
+      case 'join-signin':
+        try { localStorage.setItem('nova.invite', el.getAttribute('data-t') || ''); } catch (e4) {}
+        ui.authMode = 'in'; location.hash = '#/auth'; render();
+        break;
       case 'role-switch': {
         var CL2 = window.NOVA_CLOUD;
         if (!CL2 || !CL2.st.on) break;
