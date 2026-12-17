@@ -70,7 +70,7 @@ window.NOVA_VIEWS = (function () {
 
     var html = U.topbar({}) + '<div class="page">';
     html += '<div style="margin:6px 2px 16px"><div class="eyebrow">' + N.t('dashboard') + '</div>' +
-      '<div class="h1">' + N.t('hello') + ' 🤍</div><div class="tiny" style="margin-top:3px">' + N.todayLong() + '</div></div>';
+      '<div class="h1">' + N.t('hello') + ' </div><div class="tiny" style="margin-top:3px">' + N.todayLong() + '</div></div>';
     html += '<div class="grid two" style="gap:9px">' +
       '<div class="kpi"><div class="n">' + ps.length + '</div><div class="l">' + N.t('active') + '</div></div>' +
       '<div class="kpi ' + (overdue.length ? 'alert' : 'good') + '"><div class="n">' + overdue.length + '</div><div class="l">' + N.t('overdue') + '</div></div>' +
@@ -140,7 +140,7 @@ window.NOVA_VIEWS = (function () {
     html += '<div class="search" style="margin-bottom:12px">' + U.icon('search') +
       '<input data-act="search" value="' + N.esc(N.S.ui.q) + '" placeholder="' + N.esc(N.t('search_ph')) + '" autocomplete="off"></div>';
     if (!ps.length) {
-      html += U.empty('👥', N.t('empty_patients'), N.t('empty_patients_sub'),
+      html += U.empty('users', N.t('empty_patients'), N.t('empty_patients_sub'),
         '<div style="margin-top:14px"><button class="btn primary" data-act="add-patient">' + N.t('new_patient') + '</button></div>');
     } else {
       html += '<div class="stack">' + ps.map(function (p) {
@@ -160,7 +160,7 @@ window.NOVA_VIEWS = (function () {
   /* ================= PATIENT FILE ================= */
   V.patient = function (id, tab) {
     var p = N.patient(id);
-    if (!p) return U.topbar({ back: true }) + U.empty('🔍', N.t('no_data'), '', '');
+    if (!p) return U.topbar({ back: true }) + U.empty('search', N.t('no_data'), '', '');
     tab = tab || 'overview';
     var lm = N.lastMeas(p), pm = N.prevMeas(p), b = N.bmi(p), prog = N.targetProgress(p);
     var html = U.topbar({ back: true, title: N.t('patient'), sub: p.name }) + '<div class="page">';
@@ -176,9 +176,9 @@ window.NOVA_VIEWS = (function () {
       '<div class="d">' + (pm ? delta(N.num(lm.w), N.num(pm.w)) : '') + '</div></div>' +
       '<div class="metric"><div class="v tnum">' + (b != null ? N.nf(b) : '—') + '</div><div class="k">' + N.t('bmi') + '</div>' +
       '<div class="d">' + (b != null ? bmiWord(b) : '') + '</div></div>' +
-      '<div class="metric"><div class="v tnum">' + (lm && N.num(lm.fat) != null ? N.nf(N.num(lm.fat)) + '%' : '—') + '</div><div class="k">' + N.t('body_fat') + '</div>' +
+      '<div class="metric"><div class="v tnum">' + (lm && N.num(lm.fat) != null ? N.nf(N.num(lm.fat)) + '%' : '—') + '</div><div class="k">' + N.t('body_fat') + ' (%)</div>' +
       '<div class="d">' + (pm && N.num(pm.fat) != null && lm && N.num(lm.fat) != null ? delta(N.num(lm.fat), N.num(pm.fat)) : '') + '</div></div>' +
-      '<div class="metric"><div class="v tnum">' + (prog != null ? prog + '%' : '—') + '</div><div class="k">' + N.t('to_target') + '</div>' +
+      '<div class="metric"><div class="v tnum">' + (prog != null ? prog + '%' : '—') + '</div><div class="k">' + N.t('progress_to_target') + '</div>' +
       '<div class="d">' + (p.targetWeight ? N.nf(N.num(p.targetWeight)) + ' ' + N.t('kg') : '') + '</div></div></div></div>';
 
     var tabs = [['overview', N.t('overview')], ['measurements', N.t('measurements')], ['plan', N.t('plan')], ['follow', N.t('follow_tab')]];
@@ -193,7 +193,7 @@ window.NOVA_VIEWS = (function () {
 
     html += '<div class="row" style="gap:8px;margin-top:16px">' +
       '<button class="btn ghost grow" data-act="open-report" data-id="' + p.id + '">' + U.icon('file') + ' ' + N.t('report') + '</button>' +
-      (p.phone ? '<a class="btn ghost grow" href="' + waLink('أهلاً ' + p.name + ' 🤍') + '" target="_blank" rel="noopener">' + U.icon('wa') + ' ' + N.t('wa') + '</a>' : '') +
+      (p.phone ? '<a class="btn ghost grow" href="' + waLink('أهلاً ' + p.name) + '" target="_blank" rel="noopener">' + U.icon('wa') + ' ' + N.t('wa') + '</a>' : '') +
       '</div></div>';
     return html + U.nav('patients');
   };
@@ -235,11 +235,11 @@ window.NOVA_VIEWS = (function () {
         alerts.map(function (a) { return '<span class="chip ' + a[0] + '">' + N.esc(a[1]) + '</span>'; }).join('') + '</div></div>';
     }
     if (lm) {
-      var rows = [['muscle', lm.muscle], ['visceral', lm.visceral], ['water', lm.water], ['bmr', lm.bmr], ['waist', lm.waist], ['hip', lm.hip]];
+      var rows = [['muscle', lm.muscle, ' ' + N.t('kg')], ['visceral', lm.visceral, ''], ['water', lm.water, '%'], ['bmr', lm.bmr, ' ' + N.t('kcal')], ['waist', lm.waist, ' ' + N.t('cm')], ['hip', lm.hip, ' ' + N.t('cm')]];
       html += '<div class="card" style="margin-bottom:10px"><div class="row between" style="margin-bottom:9px">' +
         '<div class="h3">' + N.t('last_update') + '</div><span class="tiny">' + N.fmtDate(lm.date) + '</span></div>' +
         '<div class="metrics">' + rows.filter(function (r) { return N.num(r[1]) != null; }).map(function (r) {
-          return '<div class="metric"><div class="v tnum">' + N.nf(N.num(r[1])) + '</div><div class="k">' + N.t(r[0]) + '</div></div>';
+          return '<div class="metric"><div class="v tnum">' + N.nf(N.num(r[1])) + (r[2] || '') + '</div><div class="k">' + N.t(r[0]) + '</div></div>';
         }).join('') + '</div>' +
         (lm.note ? '<div class="tiny" style="margin-top:9px;white-space:pre-wrap">' + N.esc(lm.note) + '</div>' : '') + '</div>';
     }
@@ -272,7 +272,7 @@ window.NOVA_VIEWS = (function () {
     var asc = list.slice().reverse();
     var html = '<div class="row between" style="margin-bottom:10px"><div class="h3">' + N.t('measurements') + ' <span class="muted">(' + list.length + ')</span></div>' +
       '<button class="btn sm primary" data-act="add-meas" data-id="' + p.id + '">+ ' + N.t('add_measurement') + '</button></div>';
-    if (!list.length) return html + U.empty('⚖️', N.t('no_meas'), '', '');
+    if (!list.length) return html + U.empty('chart', N.t('no_meas'), '', '');
     var wp = asc.filter(function (m) { return N.num(m.w) != null; }).map(function (m) { return { x: N.fmtDate(m.date), y: N.num(m.w), label: N.fmtDate(m.date) }; });
     var fp = asc.filter(function (m) { return N.num(m.fat) != null; }).map(function (m) { return { x: N.fmtDate(m.date), y: N.num(m.fat), label: N.fmtDate(m.date) }; });
     html += '<div class="card" style="margin-bottom:10px"><div class="h3" style="margin-bottom:4px">' + N.t('weight') + ' (' + N.t('kg') + ')</div>' + U.lineChart(wp, { color: '#34d399', empty: N.t('no_data') }) + '</div>';
@@ -295,7 +295,7 @@ window.NOVA_VIEWS = (function () {
     if (!N.S.ui.planId) {
       html += '<div class="row between" style="margin-bottom:10px"><div class="h3">' + N.t('plans') + ' <span class="muted">(' + plans.length + ')</span></div>' +
         '<button class="btn sm primary" data-act="plan-new" data-id="' + p.id + '">+ ' + N.t('create_plan') + '</button></div>';
-      if (!plans.length) return html + U.empty('🥗', N.t('no_plans'), N.t('empty_templates_sub'), '');
+      if (!plans.length) return html + U.empty('book', N.t('no_plans'), N.t('empty_templates_sub'), '');
       return html + '<div class="stack">' + plans.map(function (pl) {
         return '<div class="item" data-act="plan-open" data-id="' + p.id + '" data-pid="' + pl.id + '">' +
           '<div class="avatar tq">' + U.icon('file') + '</div><div class="grow">' +
@@ -337,7 +337,7 @@ window.NOVA_VIEWS = (function () {
       '</div><div class="row" style="gap:8px;margin-top:11px">' +
       '<button class="btn sm grow" data-act="set-next" data-id="' + p.id + '">' + N.t('next_visit') + '</button>' +
       '<button class="btn sm primary grow" data-act="add-follow" data-id="' + p.id + '">+ ' + N.t('add_followup') + '</button></div></div>';
-    if (!list.length) return html + U.empty('🗓️', N.t('no_follow'), '', '');
+    if (!list.length) return html + U.empty('calendar', N.t('no_follow'), '', '');
     html += '<div class="stack">' + list.map(function (f) {
       var st = f.status || 'done';
       return '<div class="card tight"><div class="row between"><div class="grow">' +
@@ -374,7 +374,7 @@ window.NOVA_VIEWS = (function () {
             '<span class="chip ' + g[1] + '">' + (g[0] === 'overdue' ? N.daysBetween(p.nextVisit, today) + ' ' + N.t('days_ago') : N.t('open')) + '</span></div>';
         }).join('') + '</div>';
     });
-    if (!any) html += U.empty('✅', N.t('no_follow'), '', '');
+    if (!any) html += U.empty('check', N.t('no_follow'), '', '');
     return html + '</div>' + U.nav('followups', buckets.overdue.length);
   };
 
@@ -383,7 +383,7 @@ window.NOVA_VIEWS = (function () {
     var ts = N.S.data.templates || [];
     var html = U.topbar({ title: N.t('templates'), sub: ts.length + ' ' + N.t('plans') }) + '<div class="page">';
     if (!ts.length) {
-      html += U.empty('📚', N.t('empty_templates'), N.t('empty_templates_sub'), '');
+      html += U.empty('book', N.t('empty_templates'), N.t('empty_templates_sub'), '');
     } else {
       html += '<div class="stack">' + ts.map(function (tp) {
         return '<div class="card tight"><div class="row between"><div class="grow">' +
@@ -441,7 +441,7 @@ window.NOVA_VIEWS = (function () {
   /* ================= REPORT ================= */
   V.report = function (id, planId) {
     var p = N.patient(id);
-    if (!p) return U.empty('🔍', N.t('no_data'), '', '');
+    if (!p) return U.empty('search', N.t('no_data'), '', '');
     var lm = N.lastMeas(p), b = N.bmi(p), prog = N.targetProgress(p);
     var asc = (p.measurements || []).slice().sort(function (a, b2) { return a.date < b2.date ? -1 : 1; });
     var wp = asc.filter(function (m) { return N.num(m.w) != null; }).map(function (m) { return { x: N.fmtDate(m.date), y: N.num(m.w), label: N.fmtDate(m.date) }; });
@@ -457,12 +457,12 @@ window.NOVA_VIEWS = (function () {
       (p.height ? '<span class="dot-sep">' + p.height + ' ' + N.t('cm') + '</span>' : '') + (p.phone ? '<span class="dot-sep">' + N.esc(p.phone) + '</span>' : '') + '</div></div>' +
       '<div class="center"><div class="tiny">' + N.t('report') + '</div><div class="h3">' + N.fmtDate(N.todayISO(), { year: 'numeric', month: '2-digit', day: '2-digit' }) + '</div></div></div>';
     html += '<div class="metrics" style="margin-top:12px">' +
-      '<div class="metric"><div class="v tnum">' + (lm ? N.nf(N.num(lm.w)) : '—') + '</div><div class="k">' + N.t('weight') + '</div></div>' +
+      '<div class="metric"><div class="v tnum">' + (lm ? N.nf(N.num(lm.w)) : '—') + '</div><div class="k">' + N.t('weight') + ' (' + N.t('kg') + ')</div></div>' +
       '<div class="metric"><div class="v tnum">' + (b != null ? N.nf(b) : '—') + '</div><div class="k">' + N.t('bmi') + '</div></div>' +
-      '<div class="metric"><div class="v tnum">' + (lm && N.num(lm.fat) != null ? N.nf(N.num(lm.fat)) + '%' : '—') + '</div><div class="k">' + N.t('body_fat') + '</div></div>' +
-      '<div class="metric"><div class="v tnum">' + (lm && N.num(lm.muscle) != null ? N.nf(N.num(lm.muscle)) : '—') + '</div><div class="k">' + N.t('muscle') + '</div></div>' +
+      '<div class="metric"><div class="v tnum">' + (lm && N.num(lm.fat) != null ? N.nf(N.num(lm.fat)) + '%' : '—') + '</div><div class="k">' + N.t('body_fat') + ' (%)</div></div>' +
+      '<div class="metric"><div class="v tnum">' + (lm && N.num(lm.muscle) != null ? N.nf(N.num(lm.muscle)) + ' ' + N.t('kg') : '—') + '</div><div class="k">' + N.t('muscle') + '</div></div>' +
       '<div class="metric"><div class="v tnum">' + (lm && N.num(lm.visceral) != null ? N.nf(N.num(lm.visceral)) : '—') + '</div><div class="k">' + N.t('visceral') + '</div></div>' +
-      '<div class="metric"><div class="v tnum">' + (prog != null ? prog + '%' : '—') + '</div><div class="k">' + N.t('to_target') + '</div></div></div></div>';
+      '<div class="metric"><div class="v tnum">' + (prog != null ? prog + '%' : '—') + '</div><div class="k">' + N.t('progress_to_target') + '</div></div></div></div>';
 
     if (wp.length > 1) html += '<div class="card" style="margin-bottom:10px"><div class="h3" style="margin-bottom:6px">' + N.t('weight') + ' (' + N.t('kg') + ')</div>' + U.lineChart(wp, { color: '#0f9f74' }) + '</div>';
     if (asc.length) {

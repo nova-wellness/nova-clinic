@@ -42,7 +42,7 @@
       else if (r.name === 'report') html = V.report(r.params[0], r.params[1]);
       else html = V.dash();
     } catch (err) {
-      html = '<div class="page"><div class="card"><div class="h3">⚠︎</div><div class="tiny">' + N.esc(err.message) + '</div></div></div>';
+      html = '<div class="page"><div class="card"><div class="h3">' + N.t('no_data') + '</div><div class="tiny">' + N.esc(err.message) + '</div></div></div>';
     }
     app.innerHTML = html;
     document.body.classList.toggle('has-nav', r.name !== 'lock' && r.name !== 'report' && r.name !== 'share');

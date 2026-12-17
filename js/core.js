@@ -34,7 +34,7 @@ window.NOVA = (function () {
       follow_ups: 'المتابعات', add_followup: 'تسجيل متابعة', mark_done: 'تمت', mark_missed: 'متأخرة',
       planned: 'قادمة', done: 'تمت', missed: 'متأخرة', online: 'أونلاين', clinic: 'عيادة',
       medical: 'الملف الطبي', conditions: 'أمراض مزمنة', meds: 'أدوية ومكملات', allergies: 'حساسية',
-      history: 'تاريخ مرضي', progress: 'التقدم', remaining: 'الباقي', to_target: 'للهدف',
+      history: 'تاريخ مرضي', progress: 'التقدم', remaining: 'الباقي', to_target: 'للهدف', progress_to_target: 'التقدم للهدف',
       since_start: 'من أول قياس', kg: 'كجم', cm: 'سم', kcal: 'سعرة', years: 'سنة',
       not_seen: 'آخر زيارة', never: 'لسه ماجاش', settings: 'الإعدادات', language: 'اللغة',
       pin: 'كود الدخول', change_pin: 'تغيير الكود', lock: 'قفل', backup: 'نسخة احتياطية',
@@ -93,7 +93,7 @@ window.NOVA = (function () {
       follow_ups: 'Follow-ups', add_followup: 'Log follow-up', mark_done: 'Done', mark_missed: 'Missed',
       planned: 'Planned', done: 'Done', missed: 'Missed', online: 'Online', clinic: 'Clinic',
       medical: 'Medical file', conditions: 'Conditions', meds: 'Medications', allergies: 'Allergies',
-      history: 'History', progress: 'Progress', remaining: 'Remaining', to_target: 'to target',
+      history: 'History', progress: 'Progress', remaining: 'Remaining', to_target: 'to target', progress_to_target: 'Progress to target',
       since_start: 'since first reading', kg: 'kg', cm: 'cm', kcal: 'kcal', years: 'y',
       not_seen: 'Last seen', never: 'Never', settings: 'Settings', language: 'Language',
       pin: 'Access code', change_pin: 'Change code', lock: 'Lock', backup: 'Backup',
@@ -167,7 +167,7 @@ window.NOVA = (function () {
   }
   function save() {
     try { localStorage.setItem(LS, JSON.stringify(S.data)); return true; }
-    catch (e) { toast('⚠︎ ' + (S.ui.lang === 'en' ? 'Storage is full' : 'مساحة التخزين امتلت')); return false; }
+    catch (e) { toast((S.ui.lang === 'en' ? 'Storage is full' : 'مساحة التخزين امتلت')); return false; }
   }
   function sessionOK() {
     try { var s = JSON.parse(localStorage.getItem(SESS) || 'null'); return !!(s && s.until > Date.now()); } catch (e) { return false; }

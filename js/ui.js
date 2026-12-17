@@ -140,8 +140,8 @@ window.NOVA_UI = (function () {
       '<button class="icon-btn" data-act="sheet-close" aria-label="' + N.t('close') + '">' + icon('x') + '</button></div>';
   }
 
-  function empty(big, title, sub, action) {
-    return '<div class="empty"><div class="big">' + big + '</div><div class="h3" style="color:var(--ink-2)">' + N.esc(title) + '</div>' +
+  function empty(iconName, title, sub, action) {
+    return '<div class="empty"><div class="big">' + icon(iconName) + '</div><div class="h3" style="color:var(--ink-2)">' + N.esc(title) + '</div>' +
       (sub ? '<div class="tiny" style="margin-top:6px;max-width:280px;margin-inline:auto">' + N.esc(sub) + '</div>' : '') +
       (action || '') + '</div>';
   }
