@@ -635,8 +635,14 @@
       ui.authEmail = email;
       if (SY && SY.st.on) SY.stop();          /* the account is the way in now */
       CL.pull().then(function (doc) {
-        if (doc) { var merged = SY ? SY.merge(S.data, doc) : doc; S.data = merged; N.save(); }
+        if (doc) {
+          var done = false;
+          try { done = localStorage.getItem('nova.clinic.migrated') === '1'; } catch (e7) {}
+          S.data = done ? doc : (SY ? SY.merge(S.data, doc) : doc);
+          N.save();
+        }
         CL.push();
+        try { localStorage.setItem('nova.clinic.migrated', '1'); } catch (e8) {}
         location.hash = '#/settings'; render();
         N.toast(N.t('auth_welcome'));
       });
@@ -725,8 +731,17 @@
   if (CL && CL.st.on) setTimeout(function () {
     CL.pull().then(function (doc) {
       if (!doc) return;
-      var merged = SY ? SY.merge(S.data, doc) : doc;
-      if (JSON.stringify(merged) !== JSON.stringify(S.data)) { S.data = merged; N.save(); render(); }
+      var done = false;
+      try { done = localStorage.getItem('nova.clinic.migrated') === '1'; } catch (e5) {}
+      var next;
+      if (done) {
+        next = doc;                       /* the account is the source of truth once the device has migrated */
+      } else {
+        next = SY ? SY.merge(S.data, doc) : doc;
+        CL.push();
+        try { localStorage.setItem('nova.clinic.migrated', '1'); } catch (e6) {}
+      }
+      if (JSON.stringify(next) !== JSON.stringify(S.data)) { S.data = next; N.save(); render(); }
     });
   }, 500);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && SY && SY.st.on) SY.pull(true); });
