@@ -493,6 +493,19 @@ window.NOVA_VIEWS = (function () {
     mode: 'النوع', weight: 'الوزن', title: 'العنوان', start: 'البداية', next: 'المتابعة الجاية', sex: 'النوع'
   };
   var SKIP = { id: 1, org_id: 1, updated_at: 1, created_at: 1, user_id: 1, deleted: 1, extra: 1 };
+  var VALUE_AR = {
+    goal: { loss: 'خسارة وزن', gain: 'زيادة وزن', maintain: 'تثبيت', health: 'صحة عامة' },
+    sex: { f: 'أنثى', m: 'ذكر' },
+    status: { done: 'تمت', missed: 'متأخرة', planned: 'قادمة' },
+    mode: { online: 'أونلاين', clinic: 'عيادة' }
+  };
+  function fieldValue(k, v) {
+    if (v == null || v === '') return '—';
+    var m = VALUE_AR[k];
+    if (m && m[String(v)]) return m[String(v)];
+    if (Object.prototype.toString.call(v) === '[object Array]') return v.join('، ');
+    return String(v);
+  }
 
   function actLabel(a) {
     var en = N.S.ui.lang === 'en';
@@ -521,8 +534,8 @@ window.NOVA_VIEWS = (function () {
       var a = JSON.stringify(before[k]), b = JSON.stringify(after[k]);
       if (a === b) return;
       var label = FIELD_AR[k] || k;
-      var fa = (before[k] == null || before[k] === '') ? '—' : String(before[k]);
-      var fb = (after[k] == null || after[k] === '') ? '—' : String(after[k]);
+      var fa = fieldValue(k, before[k]);
+      var fb = fieldValue(k, after[k]);
       if (fa.length > 18) fa = fa.slice(0, 18) + '…';
       if (fb.length > 18) fb = fb.slice(0, 18) + '…';
       out.push(label + ': ' + fa + ' ← ' + fb);
