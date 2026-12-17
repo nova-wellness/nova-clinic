@@ -100,7 +100,7 @@
     });
   }
   function measurements() {
-    return api('/rest/v1/measurements?select=id,date,w,waist,fat&deleted=eq.false&order=date.desc&limit=40').then(function (r) {
+    return api('/rest/v1/measurements?select=id,date,w,waist,fat,updated_at&deleted=eq.false&order=updated_at.desc&limit=40').then(function (r) {
       S.meas = (r.status === 200 && r.json) ? r.json : [];
       return S.meas;
     });
@@ -183,7 +183,7 @@
     var first = rows[rows.length - 1], last = rows[0];
     var diff = (last.w != null && first.w != null) ? (Number(last.w) - Number(first.w)) : null;
     var out = '<div class="p-top"><div class="p-name">' + T.progress + '</div></div><div class="card">';
-    out += '<div class="row between" style="margin-bottom:8px"><div><div class="tiny">' + T.weight + '</div><div style="font-size:26px;font-weight:700;color:var(--ink)">' + (last.w != null ? last.w + ' ' + T.kg : '—') + '</div></div>' +
+    out += '<div class="row between" style="margin-bottom:8px"><div><div class="tiny">' + T.progress + '</div><div style="font-size:26px;font-weight:700;color:var(--ink)">' + (last.w != null ? last.w + ' ' + T.kg : '—') + '</div></div>' +
       (diff != null ? '<span class="chip ' + (diff < 0 ? 'em' : 'tq') + '">' + (diff > 0 ? '+' : '') + Math.round(diff * 10) / 10 + ' ' + T.kg + '</span>' : '') + '</div>';
     out += rows.slice(0, 12).map(function (m) {
       return '<div class="prog-row"><span class="tiny">' + esc(m.date || '') + '</span><span class="grow"></span><span class="tiny">' + (m.w != null ? m.w + ' ' + T.kg : '—') + '</span></div>';
