@@ -50,15 +50,20 @@
   }
 
   var MAIL = '@nova-patient.app';
+  function canon(s) {
+    var c = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return c.length === 8 ? c.slice(0, 4) + '-' + c.slice(4) : c;
+  }
   function signIn(code) {
-    var c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    var full = canon(code);
+    var c = full.replace(/-/g, '');
     if (c.length < 6) return Promise.resolve(false);
     var email = c.toLowerCase() + MAIL;
-    S.code = c;
+    S.code = full;
     return auth('/auth/v1/token?grant_type=password', { email: email, password: c }).then(function (r) {
-      if (r.status === 200 && r.json && r.json.access_token) { adopt(r.json); return claim(c); }
+      if (r.status === 200 && r.json && r.json.access_token) { adopt(r.json); return claim(full); }
       return auth('/auth/v1/signup', { email: email, password: c, data: { role: 'patient' } }).then(function (r2) {
-        if (r2.status < 300 && r2.json && r2.json.access_token) { adopt(r2.json); return claim(c); }
+        if (r2.status < 300 && r2.json && r2.json.access_token) { adopt(r2.json); return claim(full); }
         return false;
       });
     });
