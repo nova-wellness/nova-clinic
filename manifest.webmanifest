@@ -1,0 +1,16 @@
+{
+  "name": "نوفا كلينك — د. أمنية",
+  "short_name": "نوفا كلينك",
+  "description": "نظام إدارة عيادة نوفا ويلنس: مرضى، إنبودي، خطط، متابعات، تقارير.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#060d18",
+  "theme_color": "#060d18",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-mask.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
