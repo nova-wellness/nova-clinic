@@ -79,7 +79,8 @@ window.NOVA_CLOUD = (function () {
 
   function whoami() {
     if (!st.token) return Promise.resolve(false);
-    return req('/rest/v1/members?select=org_id,role,roles,active_role,email').then(function (r) {
+    var q = '/rest/v1/members?select=org_id,role,roles,active_role,email' + (st.user ? '&user_id=eq.' + st.user : '');
+    return req(q).then(function (r) {
       if (r.status === 200 && r.json && r.json.length) {
         st.org = r.json[0].org_id; st.role = r.json[0].role || 'practitioner';
         st.roles = r.json[0].roles || [st.role];
