@@ -399,6 +399,26 @@ window.NOVA_VIEWS = (function () {
     return html + '</div>' + U.nav('templates');
   };
 
+  function syncCard() {
+    var SY = window.NOVA_SYNC, st = SY ? SY.st : { on: false, last: 0 };
+    var html = '<div class="card" style="margin-bottom:10px"><div class="row between" style="margin-bottom:6px">' +
+      '<div class="h3">' + N.t('sync_title') + '</div>' +
+      (st.on ? '<span class="chip em">' + N.t('sync_connected') + '</span>' : '') + '</div>';
+    if (!st.on) {
+      html += '<div class="tiny" style="margin-bottom:10px">' + N.t('sync_off_text') + '</div>' +
+        '<div class="row" style="gap:8px"><button class="btn sm primary grow" data-act="sync-start">' + N.t('sync_start') + '</button>' +
+        '<button class="btn sm ghost grow" data-act="sync-join">' + N.t('sync_join') + '</button></div>';
+    } else {
+      html += '<div class="tiny" style="margin-bottom:10px">' + N.t('sync_on_text') + '</div>' +
+        '<div class="row between" style="margin-bottom:10px"><span class="tiny">' + N.t('sync_last') + '</span>' +
+        '<span class="tiny">' + (st.last ? N.fmtDate(N.isoOf(new Date(st.last))) + ' · ' + new Date(st.last).toTimeString().slice(0, 5) : '—') + '</span></div>' +
+        '<div class="row" style="gap:8px;margin-bottom:8px"><button class="btn sm grow" data-act="sync-now">' + N.t('sync_now') + '</button>' +
+        '<button class="btn sm grow" data-act="sync-code">' + N.t('sync_code') + '</button></div>' +
+        '<button class="btn sm ghost block" data-act="sync-off" style="color:var(--bad)">' + N.t('sync_off') + '</button>';
+    }
+    return html + '</div>';
+  }
+
   /* ================= SETTINGS ================= */
   V.settings = function () {
     var pr = N.S.data.profile, ps = allPatients();
@@ -422,6 +442,7 @@ window.NOVA_VIEWS = (function () {
       '<button class="btn sm" data-act="change-pin">' + N.t('change_pin') + '</button></div>' +
       '<div class="hr"></div><button class="btn sm ghost block" data-act="lock">' + U.icon('lock') + ' ' + N.t('lock') + '</button></div>';
 
+    html += syncCard();
     html += '<div class="card" style="margin-bottom:10px"><div class="h3" style="margin-bottom:4px">' + N.t('backup') + '</div>' +
       '<div class="tiny" style="margin-bottom:10px">' + N.t('backup_hint') + '</div>' +
       '<div class="row" style="gap:8px"><button class="btn sm grow" data-act="export">' + U.icon('download') + ' ' + N.t('export') + '</button>' +

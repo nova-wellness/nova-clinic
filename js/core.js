@@ -67,7 +67,15 @@ window.NOVA = (function () {
       measure_for: 'قياس بتاريخ', last_update: 'آخر تحديث', data_local: 'البيانات محفوظة على الجهاز ده',
       data_local_note: 'النسخة دي بتخزن على جهازك. نزّلي نسخة احتياطية بانتظام، وارجعيها على أي جهاز تاني.',
       restore_warn: 'الاسترجاع هيمسح البيانات الحالية ويحط مكانها اللي في الملف.', continue: 'متابعة',
-      deleted_plan: 'اتمسحت الخطة', soon: 'قريب', items_n: 'صنف', target_line: 'الهدف', goal_prefix: 'الهدف: ', templated: 'اتحفظ كقالب', no_phone: 'مفيش رقم', open: 'فتح'
+      deleted_plan: 'اتمسحت الخطة', soon: 'قريب', items_n: 'صنف', target_line: 'الهدف', goal_prefix: 'الهدف: ',
+      sync_title: 'المزامنة بين الأجهزة', sync_on_text: 'الموبايل واللاب هيشوفوا نفس البيانات.',
+      sync_off_text: 'شغّليها على جهاز، وخدي الكود وحطيه على الجهاز التاني مرة واحدة.',
+      sync_start: 'تشغيل المزامنة', sync_join: 'عندي كود', sync_connected: 'متصل',
+      sync_last: 'آخر مزامنة', sync_code: 'كود المزامنة',
+      sync_code_hint: 'الكود ده مفتاح بياناتك. ابعتي لنفسك على واتساب أو حطيه على الجهاز التاني. متديش لحد تاني.',
+      sync_off: 'فك الربط', sync_done: 'تمت المزامنة', sync_offline: 'مفيش اتصال — هنزامن لما النت يرجع',
+      sync_bad: 'الكود غلط', sync_joining: 'بنوصل...', sync_copy: 'نسخ الكود', sync_now: 'زامن دلوقتي',
+      sync_paste: 'الصقي الكود هنا', sync_saved: 'الكود اتنسخ', templated: 'اتحفظ كقالب', no_phone: 'مفيش رقم', open: 'فتح'
     },
     en: {
       brand: 'Nova Clinic', tagline: "Dr. Omnia's practice", nav_home: 'Home', nav_patients: 'Patients',
@@ -126,7 +134,15 @@ window.NOVA = (function () {
       measure_for: 'Reading dated', last_update: 'Updated', data_local: 'Data is stored on this device',
       data_local_note: 'This build stores data on your device. Download a backup regularly and restore it on another device.',
       restore_warn: 'Restoring replaces the current data with the file contents.', continue: 'Continue',
-      deleted_plan: 'Plan deleted', soon: 'Soon', items_n: 'items', target_line: 'Target', goal_prefix: 'Goal: ', templated: 'Saved as template', no_phone: 'No phone', open: 'Open'
+      deleted_plan: 'Plan deleted', soon: 'Soon', items_n: 'items', target_line: 'Target', goal_prefix: 'Goal: ',
+      sync_title: 'Sync between devices', sync_on_text: 'Your phone and laptop see the same data.',
+      sync_off_text: 'Turn it on here, then enter the code once on your other device.',
+      sync_start: 'Turn on sync', sync_join: 'I have a code', sync_connected: 'Connected',
+      sync_last: 'Last sync', sync_code: 'Sync code',
+      sync_code_hint: 'This code is the key to your data. Send it to yourself on WhatsApp, or type it on your other device. Do not share it.',
+      sync_off: 'Disconnect', sync_done: 'Synced', sync_offline: 'Offline — will sync when the connection is back',
+      sync_bad: 'Wrong code', sync_joining: 'Connecting...', sync_copy: 'Copy code', sync_now: 'Sync now',
+      sync_paste: 'Paste the code here', sync_saved: 'Code copied', templated: 'Saved as template', no_phone: 'No phone', open: 'Open'
     }
   };
   function t(k) { var d = D[S.ui.lang] || D.ar; return (k in d) ? d[k] : (D.ar[k] || k); }
@@ -179,7 +195,7 @@ window.NOVA = (function () {
     return S.data;
   }
   function save() {
-    try { localStorage.setItem(LS, JSON.stringify(S.data)); return true; }
+    try { S.data.savedAt = Date.now(); localStorage.setItem(LS, JSON.stringify(S.data)); return true; }
     catch (e) { toast((S.ui.lang === 'en' ? 'Storage is full' : 'مساحة التخزين امتلت')); return false; }
   }
   function sessionOK() {

@@ -5,6 +5,8 @@
   var S = N.S, ui = S.ui;
 
   N.load();
+  var SY = window.NOVA_SYNC;
+  if (SY) SY.load();
   ui.unlocked = N.sessionOK();
   ui.route = N.parseHash();
 
@@ -54,7 +56,8 @@
   window.addEventListener('hashchange', function () { render(); });
 
   function close() { U.closeSheet(); }
-  function after(msg) { N.save(); close(); render(); if (msg) N.toast(msg); }
+  function after(msg) { N.save(); if (SY) SY.push(); close(); render(); if (msg) N.toast(msg); }
+  function tomb(id) { S.data.tomb = S.data.tomb || {}; S.data.tomb[id] = Date.now(); }
 
   /* ---------- patient form ---------- */
   function patientSheet(p) {
@@ -222,6 +225,16 @@
     });
   }
 
+  function syncCodeSheet() {
+    var k = SY.st.key || '';
+    var msg = (ui.lang === 'en' ? 'Nova Clinic sync code: ' : 'كود مزامنة نوفا كلينك: ') + k;
+    U.sheet(U.sheetHead(N.t('sync_code'), N.t('sync_code_hint')) +
+      '<input id="syncbox" readonly value="' + N.esc(k) + '" style="direction:ltr;letter-spacing:1.5px;text-align:center;font-weight:700">' +
+      '<div class="row" style="gap:8px;margin-top:10px">' +
+      '<button class="btn primary grow" data-act="sync-copy">' + N.t('sync_copy') + '</button>' +
+      '<a class="btn grow" href="' + V.helpers.waLink(msg) + '" target="_blank" rel="noopener">' + U.icon('wa') + ' ' + N.t('wa') + '</a></div>');
+  }
+
   function newPlanSheet() {
     var ps = V.helpers.allPatients();
     if (!ps.length) { N.toast(N.t('empty_patients')); return; }
@@ -251,7 +264,7 @@
           S.data = d; if (!S.data.profile) S.data.profile = N.defaults().profile;
           if (!Array.isArray(S.data.templates)) S.data.templates = [];
           ui.lang = S.data.profile.lang || 'ar'; refreshDir();
-          N.save(); render(); N.toast(N.t('import_done'));
+          N.save(); if (SY) SY.push(); render(); N.toast(N.t('import_done'));
         } catch (err) { N.toast(N.t('import_bad')); }
       };
       rd.readAsText(f);
@@ -288,6 +301,7 @@
     p2.nextVisit = iso(new Date(Date.now() + 2 * 864e5));
     p3.nextVisit = iso(new Date(Date.now() + 9 * 864e5));
     S.data.patients = S.data.patients.concat([p1, p2, p3]);
+    if (SY) setTimeout(function () { SY.push(); }, 100);
     var t = P.clone(pl); t.id = N.uid('t'); t.title = 'نموذج تخسيس — أسبوع';
     S.data.templates = (S.data.templates || []).concat([t]);
     N.save(); render(); N.toast(N.t('saved'));
@@ -332,7 +346,7 @@
       case 'edit-medical': if (p) medicalSheet(p); break;
       case 'add-meas': if (p) measSheet(p); break;
       case 'del-meas':
-        if (p) { p.measurements = (p.measurements || []).filter(function (m) { return m.id !== el.getAttribute('data-mid'); }); after(N.t('deleted')); }
+        if (p) { var mid = el.getAttribute('data-mid'); tomb(mid); p.measurements = (p.measurements || []).filter(function (m) { return m.id !== mid; }); after(N.t('deleted')); }
         break;
       case 'set-next': if (p) nextSheet(p); break;
       case 'clear-next': if (p) { p.nextVisit = null; after(N.t('deleted')); } break;
@@ -353,7 +367,7 @@
         break;
       case 'plan-save': savePlan(id); break;
       case 'plan-delete':
-        if (p) { p.plans = (p.plans || []).filter(function (x) { return x.id !== pid; }); ui.planId = null; ui.planEdit = false; after(N.t('deleted_plan')); }
+        if (p) { tomb(pid); p.plans = (p.plans || []).filter(function (x) { return x.id !== pid; }); ui.planId = null; ui.planEdit = false; after(N.t('deleted_plan')); }
         break;
       case 'plan-day': ui.day = +el.getAttribute('data-i'); render(); break;
       case 'plan-add-day': draft().days.push(P.day()); ui.day = draft().days.length - 1; render(); break;
@@ -394,6 +408,7 @@
         break;
       }
       case 'tpl-del':
+        tomb(el.getAttribute('data-tid'));
         S.data.templates = (S.data.templates || []).filter(function (x) { return x.id !== el.getAttribute('data-tid'); });
         after(N.t('deleted'));
         break;
@@ -402,6 +417,33 @@
       case 'copy-link': {
         var box = document.getElementById('sharebox');
         if (box) { box.select(); box.setSelectionRange(0, 99999); try { document.execCommand('copy'); } catch (err) {} if (navigator.clipboard) navigator.clipboard.writeText(box.value).catch(function () {}); N.toast(N.t('copied')); }
+        break;
+      }
+      case 'sync-start':
+        U.sheet(U.sheetHead(N.t('sync_start'), N.t('sync_off_text')) + '<div class="center" style="padding:16px 0"><span class="chip tq">' + N.t('sync_joining') + '</span></div>');
+        SY.startNew().then(function (ok) {
+          close(); render();
+          if (ok) { N.toast(N.t('sync_done')); syncCodeSheet(); } else N.toast(N.t('sync_offline'));
+        });
+        break;
+      case 'sync-join':
+        U.sheet(U.sheetHead(N.t('sync_join'), N.t('sync_off_text')) +
+          '<form id="jsync" class="stack"><div class="field"><label>' + N.t('sync_code') + '</label>' +
+          '<input name="k" autocomplete="off" autocapitalize="characters" style="direction:ltr;letter-spacing:1px" placeholder="XXXXX-XXXXX-XXXXX-XXXXX"></div>' +
+          '<button class="btn primary block" type="submit">' + N.t('sync_start') + '</button></form>');
+        document.getElementById('jsync').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var k = new FormData(e.target).get('k');
+          U.sheet(U.sheetHead(N.t('sync_join'), '') + '<div class="center" style="padding:16px 0"><span class="chip tq">' + N.t('sync_joining') + '</span></div>');
+          SY.joinWith(k).then(function (ok) { close(); render(); N.toast(ok ? N.t('sync_done') : N.t('sync_bad')); });
+        });
+        break;
+      case 'sync-code': syncCodeSheet(); break;
+      case 'sync-now': SY.pull().then(function (ok) { render(); N.toast(ok ? N.t('sync_done') : N.t('sync_offline')); }); break;
+      case 'sync-off': SY.stop(); render(); break;
+      case 'sync-copy': {
+        var box2 = document.getElementById('syncbox');
+        if (box2) { box2.select(); try { document.execCommand('copy'); } catch (e2) {} if (navigator.clipboard) navigator.clipboard.writeText(box2.value).catch(function () {}); N.toast(N.t('sync_saved')); }
         break;
       }
       case 'export': exportData(); break;
@@ -458,6 +500,8 @@
   });
 
   render();
+  if (SY && SY.st.on) setTimeout(function () { SY.pull(true); }, 700);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && SY && SY.st.on) SY.pull(true); });
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
   }
