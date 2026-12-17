@@ -57,6 +57,14 @@
     if (ui.pinErr) { var lb = document.getElementById('lockbox'); if (lb) lb.classList.add('shake'); }
     if (r.name !== 'patients') window.scrollTo(0, 0);
     if (r.name === 'settings' && SY && SY.st.on && Date.now() - (SY.st.devicesAt || 0) > 4000) SY.refreshDevices();
+    if (r.name === 'settings' && CL && CL.st.on && Date.now() - (CL.st.membersAt || 0) > 5000) { CL.st.membersAt = Date.now(); CL.members().then(function () { render(); }); }
+    if (r.name === 'p' && CL && CL.st.on && (r.params[1] || 'overview') === 'overview' && r.params[0]) {
+      var pid = r.params[0];
+      if (Date.now() - (CL.st.auditAt[pid] || 0) > 4000) {
+        CL.st.auditAt[pid] = Date.now();
+        CL.loadAudit(pid).then(function (res) { if (res.changed) render(); });
+      }
+    }
   }
   window.NOVA_RENDER = render;
   window.addEventListener('hashchange', function () { render(); });
@@ -459,6 +467,29 @@
         ui.authMode = el.getAttribute('data-m') || 'in';
         render();
         break;
+      case 'role-switch': {
+        var CL2 = window.NOVA_CLOUD;
+        if (!CL2 || !CL2.st.on) break;
+        U.sheet(U.sheetHead(N.t('role_switch'), '') + '<div class="stack">' +
+          (CL2.st.roles || []).map(function (r) {
+            var on = (CL2.st.activeRole || 'practitioner') === r;
+            return '<div class="item" data-act="role-set" data-r="' + r + '"><div class="grow"><div class="it-name">' +
+              (r === 'patient' ? N.t('role_patient') : N.t('role_practitioner')) + '</div></div>' +
+              (on ? '<span class="chip em">' + N.t('auth_on') + '</span>' : '<span class="chip">' + N.t('open') + '</span>') + '</div>';
+          }).join('') + '</div>');
+        break;
+      }
+      case 'role-set': {
+        var role = el.getAttribute('data-r');
+        U.sheet(U.sheetHead(N.t('role_switch'), '') + '<div class="center" style="padding:16px 0"><span class="chip tq">' + N.t('sync_joining') + '</span></div>');
+        CL.setRole(role).then(function (ok) {
+          close();
+          if (!ok) { N.toast(N.t('auth_bad')); render(); return; }
+          N.toast(N.t('role_switched'));
+          CL.pull().then(function (doc) { if (doc) { S.data = doc; N.save(); } render(); });
+        });
+        break;
+      }
       case 'auth-out':
         if (CL) CL.signOut();
         render();

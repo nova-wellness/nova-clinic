@@ -44,6 +44,11 @@ window.NOVA_UI = (function () {
     html += '<div class="bar-id"><div class="brand">' + (opts.noMark ? '' : mark()) +
       '<div><div class="brand-name">' + (opts.title || N.t('brand')) + '</div>' +
       '<div class="brand-sub">' + (opts.sub || N.t('tagline')) + '</div></div></div></div>';
+    var CL = window.NOVA_CLOUD;
+    if (CL && CL.st.on && (CL.st.roles || []).length > 1) {
+      html += '<button class="chip tq" data-act="role-switch" style="margin-inline-start:auto">' +
+        N.t(CL.st.activeRole === 'patient' ? 'role_patient' : 'role_practitioner') + '</button>';
+    }
     html += '<button class="icon-btn" data-act="lang" title="' + N.t('language') + '">' + (N.S.ui.lang === 'en' ? 'ع' : 'EN') + '</button>';
     if (opts.actions) html += opts.actions;
     html += '</div>';

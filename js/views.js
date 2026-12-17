@@ -24,6 +24,8 @@ window.NOVA_VIEWS = (function () {
   }
   function goalLabel(g) { return N.t(g === 'loss' ? 'goal_loss' : g === 'gain' ? 'goal_gain' : g === 'maintain' ? 'goal_maintain' : 'goal_health'); }
   function fuChip(p) {
+    html += auditCard(p);
+
     var s = N.fuStatus(p);
     if (s.state === 'none') return '';
     if (s.state === 'overdue') return '<span class="chip bad">' + s.days + '</span>';
@@ -470,13 +472,85 @@ window.NOVA_VIEWS = (function () {
       (st.on ? '<span class="chip em">' + N.t('auth_on') + '</span>' : '') + '</div>';
     if (st.on) {
       html += '<div class="tiny" style="margin-bottom:4px;direction:ltr;text-align:start">' + N.esc(st.email || '') + '</div>' +
-        '<div class="tiny" style="margin-bottom:10px">' + (st.role === 'patient' ? N.t('patient') : N.t('auth_practitioner')) + '</div>' +
+        '<div class="row between" style="margin-bottom:10px"><span class="tiny">' + N.t('role_now') + ': ' +
+        (st.activeRole === 'patient' ? N.t('role_patient') : N.t('role_practitioner')) + '</span>' +
+        ((st.roles || []).length > 1 ? '<button class="link" data-act="role-switch">' + N.t('role_switch') + '</button>' : '') + '</div>' +
         '<button class="btn sm ghost block" data-act="auth-out" style="color:var(--bad)">' + N.t('auth_out') + '</button>';
     } else {
       html += '<div class="tiny" style="margin-bottom:10px">' + N.t('auth_card_off') + '</div>' +
         '<div class="row" style="gap:8px"><button class="btn sm primary grow" data-act="auth-open" data-m="in">' + N.t('auth_signin') + '</button>' +
         '<button class="btn sm ghost grow" data-act="auth-open" data-m="up">' + N.t('auth_signup') + '</button></div>';
     }
+    return html + '</div>';
+  }
+
+  /* ================= AUDIT TRAIL ================= */
+  var FIELD_AR = {
+    name: 'الاسم', phone: 'الموبايل', height: 'الطول', birth: 'الميلاد', goal: 'الهدف', target: 'الوزن المستهدف',
+    next_visit: 'المتابعة الجاية', note: 'ملاحظات', conditions: 'الأمراض', meds: 'الأدوية', allergies: 'الحساسية',
+    w: 'الوزن', fat: 'دهون الجسم', muscle: 'العضلات', visceral: 'الدهون الحشوية', water: 'المياه', bmr: 'الحرق',
+    waist: 'الوسط', hip: 'الأرداف', arm: 'الذراع', thigh: 'الفخذ', date: 'التاريخ', status: 'الحالة',
+    mode: 'النوع', weight: 'الوزن', title: 'العنوان', start: 'البداية', next: 'المتابعة الجاية', sex: 'النوع'
+  };
+  var SKIP = { id: 1, org_id: 1, updated_at: 1, created_at: 1, user_id: 1, deleted: 1, extra: 1 };
+
+  function actLabel(a) {
+    var en = N.S.ui.lang === 'en';
+    var t = {
+      'patients.insert': ['ملف مريض جديد', 'Patient file created'],
+      'patients.update': ['تعديل بيانات المريض', 'Patient details edited'],
+      'patients.delete': ['حذف ملف مريض', 'Patient file deleted'],
+      'measurements.insert': ['قياس جديد', 'Measurement added'],
+      'measurements.update': ['تعديل قياس', 'Measurement edited'],
+      'measurements.delete': ['حذف قياس', 'Measurement deleted'],
+      'plans.insert': ['خطة جديدة', 'Plan created'],
+      'plans.update': ['تعديل خطة', 'Plan edited'],
+      'plans.delete': ['حذف خطة', 'Plan deleted'],
+      'followups.insert': ['متابعة جديدة', 'Follow-up added'],
+      'followups.update': ['تعديل متابعة', 'Follow-up edited'],
+      'followups.delete': ['حذف متابعة', 'Follow-up deleted']
+    }[a];
+    return t ? (en ? t[1] : t[0]) : a;
+  }
+
+  function diffLine(before, after) {
+    if (!before || !after) return '';
+    var out = [];
+    Object.keys(after).forEach(function (k) {
+      if (SKIP[k] || out.length >= 3) return;
+      var a = JSON.stringify(before[k]), b = JSON.stringify(after[k]);
+      if (a === b) return;
+      var label = FIELD_AR[k] || k;
+      var fa = (before[k] == null || before[k] === '') ? '—' : String(before[k]);
+      var fb = (after[k] == null || after[k] === '') ? '—' : String(after[k]);
+      if (fa.length > 18) fa = fa.slice(0, 18) + '…';
+      if (fb.length > 18) fb = fb.slice(0, 18) + '…';
+      out.push(label + ': ' + fa + ' ← ' + fb);
+    });
+    return out.join(' · ');
+  }
+
+  function auditCard(p) {
+    var CL = window.NOVA_CLOUD;
+    if (!CL || !CL.st.on) return '';
+    var list = CL.st.audit[p.id];
+    var html = '<div class="card" style="margin-bottom:10px"><div class="row between" style="margin-bottom:6px">' +
+      '<div class="h3">' + N.t('audit_title') + '</div>' +
+      (list ? '<span class="chip">' + list.length + '</span>' : '') + '</div>';
+    if (!list) return html + '<div class="tiny">' + N.t('audit_loading') + '</div></div>';
+    if (!list.length) return html + '<div class="tiny">' + N.t('audit_none') + '</div></div>';
+    html += list.slice(0, 10).map(function (a) {
+      var when = a.at ? N.fmtDate(N.isoOf(new Date(a.at))) + ' · ' + new Date(a.at).toTimeString().slice(0, 5) : '';
+      var who = String(a.actor_email || '').split('@')[0];
+      var diff = a.action.slice(-6) === 'update' ? diffLine(a.before, a.after) : '';
+      return '<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,.06)">' +
+        '<div class="row between"><div class="tiny" style="color:var(--ink)">' + N.esc(actLabel(a.action)) + '</div>' +
+        '<div class="tiny">' + when + '</div></div>' +
+        (diff ? '<div class="tiny" style="margin-top:3px">' + N.esc(diff) + '</div>' : '') +
+        '<div class="tiny" style="margin-top:2px;opacity:.65">' + N.esc(who) +
+        (a.role ? ' · ' + (a.role === 'patient' ? N.t('role_patient') : N.t('role_practitioner')) : '') + '</div></div>';
+    }).join('');
+    if (list.length > 10) html += '<div class="tiny center" style="margin-top:8px">' + N.t('audit_more') + '</div>';
     return html + '</div>';
   }
 

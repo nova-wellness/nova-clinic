@@ -7,7 +7,8 @@ window.NOVA_CLOUD = (function () {
   var BASE = 'https://yldcivkctyndbgkdydab.supabase.co';
   var KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsZGNpdmtjdHluZGJna2R5ZGFiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4NDI0NjEsImV4cCI6MjExMjQxODQ2MX0.OCh6g6u7azmvy4qBo-iTLjde3u6c7WtHIqw0zHT2snk';
   var LS = 'nova.clinic.auth';
-  var st = { token: '', refresh: '', exp: 0, email: '', user: '', org: '', role: '', on: false, err: '', busy: false };
+  var st = { token: '', refresh: '', exp: 0, email: '', user: '', org: '', role: '', roles: [], activeRole: '',
+    on: false, err: '', busy: false, audit: {}, auditAt: {}, members: [] };
 
   function load() {
     try {
@@ -78,9 +79,11 @@ window.NOVA_CLOUD = (function () {
 
   function whoami() {
     if (!st.token) return Promise.resolve(false);
-    return req('/rest/v1/members?select=org_id,role,email').then(function (r) {
+    return req('/rest/v1/members?select=org_id,role,roles,active_role,email').then(function (r) {
       if (r.status === 200 && r.json && r.json.length) {
         st.org = r.json[0].org_id; st.role = r.json[0].role || 'practitioner';
+        st.roles = r.json[0].roles || [st.role];
+        st.activeRole = r.json[0].active_role || st.role;
         if (r.json[0].email) st.email = r.json[0].email;
         keep();
         return true;
@@ -289,7 +292,35 @@ window.NOVA_CLOUD = (function () {
     }, 1200);
   }
 
-  return { st: st, load: load, whoami: whoami, signUp: signUp, signIn: signIn, signOut: signOut,
+  /* ---------- audit trail (read only: the client cannot write or change these rows) ---------- */
+  function loadAudit(patientId) {
+    if (!st.on || !patientId) return Promise.resolve([]);
+    var before = JSON.stringify(st.audit[patientId] || null);
+    return req('/rest/v1/audit?select=id,action,actor_email,role,at,before,after&patient_id=eq.' +
+      encodeURIComponent(patientId) + '&order=at.desc&limit=40').then(function (r) {
+      var list = (r.status === 200 && r.json) ? r.json : [];
+      st.audit[patientId] = list; st.auditAt[patientId] = Date.now();
+      return { list: list, changed: JSON.stringify(list) !== before };
+    }).catch(function () { return { list: st.audit[patientId] || [], changed: false }; });
+  }
+
+  function setRole(role) {
+    return req('/rest/v1/rpc/set_active_role', { method: 'POST', body: { p_role: role } }).then(function (r) {
+      if (r.status >= 300) return false;
+      st.activeRole = (typeof r.json === 'string') ? r.json : role;
+      keep();
+      return true;
+    }).catch(function () { return false; });
+  }
+
+  function members() {
+    return req('/rest/v1/members?select=user_id,email,role,roles,active_role,created').then(function (r) {
+      if (r.status === 200 && r.json) st.members = r.json;
+      return st.members;
+    }).catch(function () { return st.members; });
+  }
+
+  return { st: st, load: load, whoami: whoami, loadAudit: loadAudit, setRole: setRole, members: members, signUp: signUp, signIn: signIn, signOut: signOut,
     refresh: refresh, ensure: ensure, loadAll: loadAll, saveDoc: saveDoc, takeHash: takeHash, clear: clear,
     pull: pull, push: push };
 })();
