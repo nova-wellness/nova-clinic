@@ -198,8 +198,14 @@ window.NOVA_SYNC = (function () {
   }
 
   /* a second device: redeem a one-time code */
+  /* the code is shown as XXXX-XXXX; accept it typed with or without the dash */
+  function canon(s) {
+    var c = String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return c.length === 8 ? c.slice(0, 4) + '-' + c.slice(4) : c;
+  }
+
   function pairWith(code) {
-    var c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    var c = canon(code);
     if (c.length < 6) return Promise.resolve({ ok: false, err: 'short' });
     st.needPair = false; st.err = '';
     var hadDev = st.dev;
