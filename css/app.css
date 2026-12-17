@@ -340,3 +340,13 @@ a.btn{text-decoration:none}
   .app{padding-bottom:calc(var(--nav-h) + 34px)!important}
   .fab{bottom:calc(var(--nav-h) + 34px)}
 }
+
+/* extra room so the floating action button never sits on the last card */
+body.has-fab .app{padding-bottom:calc(var(--nav-h) + 92px + env(safe-area-inset-bottom))}
+@media (min-width:900px){body.has-fab .app{padding-bottom:calc(var(--nav-h) + 96px)}}
+
+/* separators that never leave a stray dot when the line wraps */
+.pmeta,.it-sub{gap:0}
+.pmeta > span,.it-sub > span{padding-inline-end:8px;margin-inline-end:8px;border-inline-end:1px solid var(--line-2)}
+.pmeta > span:last-child,.it-sub > span:last-child{border:0;padding:0;margin:0}
+.dot-sep::before{content:none}

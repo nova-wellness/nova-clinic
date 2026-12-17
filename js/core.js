@@ -13,22 +13,22 @@ window.NOVA = (function () {
     ar: {
       brand: 'نوفا كلينك', tagline: 'عيادة د. أمنية', nav_home: 'الرئيسية', nav_patients: 'المرضى',
       nav_follow: 'المتابعات', nav_templates: 'الخطط', nav_settings: 'الإعدادات',
-      hello: 'أهلاً يا دكتورة', today_is: 'النهاردة', dashboard: 'لوحة العيادة', active: 'عميل نشط',
-      overdue: 'متابعة متأخرة', due_week: 'متابعة هذا الأسبوع', new_meas: 'قياس جديد', needs_follow: 'محتاجين متابعة',
+      hello: 'أهلاً يا دكتورة', today_is: 'النهاردة', dashboard: 'لوحة اليوم', active: 'عملاء نشطين',
+      overdue: 'متابعات متأخرة', due_week: 'متابعات هذا الأسبوع', new_meas: 'قياسات جديدة', needs_follow: 'محتاجين متابعة',
       recent_meas: 'آخر القياسات', inactive: 'من غير متابعة من ٣٠ يوم', quick: 'إجراءات سريعة',
       new_patient: 'مريض جديد', new_plan: 'خطة جديدة', view_all: 'الكل', no_data: 'مفيش بيانات لسه',
       patients: 'المرضى', search_ph: 'ابحث بالاسم أو الموبايل', add: 'إضافة', save: 'حفظ', cancel: 'إلغاء',
       delete: 'حذف', edit: 'تعديل', close: 'إغلاق', back: 'رجوع', confirm_del: 'متأكد من الحذف؟',
       saved: 'تم الحفظ', deleted: 'تم الحذف', copied: 'تم النسخ', name: 'الاسم', phone: 'الموبايل',
       age: 'السن', sex: 'النوع', female: 'أنثى', male: 'ذكر', height: 'الطول', date: 'التاريخ',
-      notes: 'ملاحظات', goal: 'الهدف', target: 'الهدف الوزني', start: 'البداية', duration: 'المدة',
+      notes: 'ملاحظات', goal: 'الهدف', target: 'الوزن المستهدف', start: 'البداية', duration: 'المدة',
       days: 'أيام', day: 'اليوم', week: 'الأسبوع', meal: 'وجبة', breakfast: 'فطار', snack: 'سناك',
-      lunch: 'غدا', dinner: 'عشا', food: 'الأكل', portion: 'المقدار', substitute: 'البديل',
-      add_item: 'أكل', add_meal: 'وجبة', add_day: 'يوم', plan: 'الخطة', plans: 'الخطط',
+      lunch: 'غدا', dinner: 'عشا', food: 'الطعام', portion: 'المقدار', substitute: 'البديل',
+      add_item: 'صنف', add_meal: 'وجبة', add_day: 'يوم', plan: 'الخطة', plans: 'الخطط',
       overview: 'نظرة عامة', measurements: 'القياسات', follow_tab: 'المتابعة', weight: 'الوزن',
       body_fat: 'دهون الجسم', muscle: 'العضلات', visceral: 'الدهون الحشوية', water: 'المياه',
       bmr: 'الحرق الأساسي', waist: 'الوسط', hip: 'الأرداف', arm: 'الذراع', thigh: 'الفخذ',
-      bmi: 'كتلة الجسم', fat_mass: 'كتلة الدهون', lean_mass: 'الكتلة الخالية من الدهون',
+      bmi: 'مؤشر كتلة الجسم', fat_mass: 'كتلة الدهون', lean_mass: 'الكتلة الخالية من الدهون',
       add_measurement: 'إضافة قياس', no_meas: 'مفيش قياسات مسجلة', delta: 'التغيير',
       report: 'تقرير', print: 'طباعة / PDF', next_visit: 'المتابعة الجاية', no_next: 'مفيش موعد محدد',
       follow_ups: 'المتابعات', add_followup: 'تسجيل متابعة', mark_done: 'تمت', mark_missed: 'متأخرة',
@@ -49,7 +49,7 @@ window.NOVA = (function () {
       empty_templates_sub: 'احفظي أي خطة كقالب وطبقيها على أي مريض في ثانية.',
       new_plan_title: 'خطة غذائية', plan_name: 'اسم الخطة', start_date: 'تاريخ البداية',
       weeks: 'أسابيع', days_count: 'عدد الأيام', open_plan: 'فتح', no_plans: 'مفيش خطط للمريض ده',
-      create_plan: 'عمل خطة', goal_loss: 'تخسيس', goal_gain: 'زيادة وزن', goal_maintain: 'تثبيت',
+      create_plan: 'عمل خطة', goal_loss: 'تخسيس الوزن', goal_gain: 'زيادة الوزن', goal_maintain: 'تثبيت الوزن',
       goal_health: 'صحة عامة', activity: 'النشاط', low: 'قليل', mid: 'متوسط', high: 'عالي',
       alerts: 'ملاحظات سريرية', ok: 'طبيعي', high: 'عالي', lowv: 'منخفض', target_reached: 'وصلت للهدف',
       of_target: 'من الهدف', confirm_unlock: 'إدخال الكود', wrong_pin: 'الكود غلط', set_pin: 'اختاري كود دخول',
@@ -60,14 +60,14 @@ window.NOVA = (function () {
       select_patient: 'اختاري المريض', no_items: 'مفيش أكل مضاف', add_first: 'أضيفي أول عنصر',
       del_plan: 'حذف الخطة', patient: 'المريض', report_note: 'هذا التقرير ملخص للمتابعة وليس تشخيصاً طبياً.',
       meas_count: 'قياس', plan_count: 'خطة', fu_count: 'متابعة', all_patients: 'كل المرضى',
-      filter_due: 'المستحق', days_ago: 'من يوم', due_today: 'النهاردة', tomorrow: 'بكرة',
+      filter_due: 'المستحق', days_ago: 'يوم', due_today: 'النهاردة', tomorrow: 'بكرة',
       phone_hint: 'مثال: 01060713242', notes_ph: 'أي ملاحظات مهمة', import_done: 'تم استرجاع البيانات',
       import_bad: 'الملف مش صالح', no_pin_yet: 'لسه مفيش كود', sex_f: 'أنثى', sex_m: 'ذكر',
-      level: 'المستوى', saved_plan: 'اتحفظت', unsaved: 'فيه تعديلات مش محفوظة', sure: 'تمام',
+      level: 'نوع المتابعة', saved_plan: 'اتحفظت', unsaved: 'فيه تعديلات مش محفوظة', sure: 'تمام',
       measure_for: 'قياس بتاريخ', last_update: 'آخر تحديث', data_local: 'البيانات محفوظة على الجهاز ده',
       data_local_note: 'النسخة دي بتخزن على جهازك. نزّلي نسخة احتياطية بانتظام، وارجعيها على أي جهاز تاني.',
       restore_warn: 'الاسترجاع هيمسح البيانات الحالية ويحط مكانها اللي في الملف.', continue: 'متابعة',
-      deleted_plan: 'اتمسحت الخطة', soon: 'قريب', templated: 'اتحفظ كقالب', no_phone: 'مفيش رقم', open: 'فتح'
+      deleted_plan: 'اتمسحت الخطة', soon: 'قريب', items_n: 'صنف', target_line: 'الهدف', goal_prefix: 'الهدف: ', templated: 'اتحفظ كقالب', no_phone: 'مفيش رقم', open: 'فتح'
     },
     en: {
       brand: 'Nova Clinic', tagline: "Dr. Omnia's practice", nav_home: 'Home', nav_patients: 'Patients',
@@ -126,7 +126,7 @@ window.NOVA = (function () {
       measure_for: 'Reading dated', last_update: 'Updated', data_local: 'Data is stored on this device',
       data_local_note: 'This build stores data on your device. Download a backup regularly and restore it on another device.',
       restore_warn: 'Restoring replaces the current data with the file contents.', continue: 'Continue',
-      deleted_plan: 'Plan deleted', soon: 'Soon', templated: 'Saved as template', no_phone: 'No phone', open: 'Open'
+      deleted_plan: 'Plan deleted', soon: 'Soon', items_n: 'items', target_line: 'Target', goal_prefix: 'Goal: ', templated: 'Saved as template', no_phone: 'No phone', open: 'Open'
     }
   };
   function t(k) { var d = D[S.ui.lang] || D.ar; return (k in d) ? d[k] : (D.ar[k] || k); }
@@ -152,6 +152,19 @@ window.NOVA = (function () {
   function todayLong() { var d = new Date(); var loc = S.ui.lang === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn'; try { return new Intl.DateTimeFormat(loc, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d); } catch (e) { return todayISO(); } }
   function nf(n, d) { if (n == null || !isFinite(n)) return '—'; var v = d == null ? Math.round(n * 10) / 10 : n; return (Math.round(v * 10) / 10).toString(); }
   function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
+  var PL = {
+    ar: { day: ['يوم', 'يومان', 'أيام', 'يوم'], patient: ['مريض', 'مريضان', 'مرضى', 'مريض'], meas: ['قياس', 'قياسان', 'قياسات', 'قياس'], plan: ['خطة', 'خطتان', 'خطط', 'خطة'], item: ['صنف', 'صنفان', 'أصناف', 'صنف'] },
+    en: { day: ['day', 'days', 'days', 'days'], patient: ['patient', 'patients', 'patients', 'patients'], meas: ['reading', 'readings', 'readings', 'readings'], plan: ['plan', 'plans', 'plans', 'plans'], item: ['item', 'items', 'items', 'items'] }
+  };
+  function pl(n, kind) {
+    n = Math.abs(Math.round(n || 0));
+    var set = (PL[S.ui.lang] || PL.ar)[kind] || PL.ar.day;
+    if (S.ui.lang === 'en') return n === 1 ? set[0] : set[1];
+    if (n === 1) return set[0];
+    if (n === 2) return set[1];
+    if (n >= 3 && n <= 10) return set[2];
+    return set[3];
+  }
 
   /* ---------- storage ---------- */
   function defaults() {
@@ -248,5 +261,5 @@ window.NOVA = (function () {
     load: load, save: save, defaults: defaults, sessionOK: sessionOK, startSession: startSession, endSession: endSession,
     setPin: setPin, checkPin: checkPin, parseHash: parseHash, go: go, render: render, toast: toast,
     patient: patient, lastMeas: lastMeas, prevMeas: prevMeas, bmi: bmi, bmiCat: bmiCat, startWeight: startWeight,
-    targetProgress: targetProgress, fuStatus: fuStatus, lastSeen: lastSeen };
+    targetProgress: targetProgress, fuStatus: fuStatus, lastSeen: lastSeen, pl: pl };
 })();

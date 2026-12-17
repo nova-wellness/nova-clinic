@@ -46,6 +46,7 @@
     }
     app.innerHTML = html;
     document.body.classList.toggle('has-nav', r.name !== 'lock' && r.name !== 'report' && r.name !== 'share');
+    document.body.classList.toggle('has-fab', r.name === 'dash' || r.name === 'patients');
     if (ui.pinErr) { var lb = document.getElementById('lockbox'); if (lb) lb.classList.add('shake'); }
     if (r.name !== 'patients') window.scrollTo(0, 0);
   }

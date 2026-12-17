@@ -80,7 +80,7 @@ window.NOVA_PLAN = (function () {
     (plan.days || []).forEach(function (d, i) {
       html += '<div class="card" style="margin-bottom:10px">' +
         '<div class="row between" style="margin-bottom:8px"><div class="h3">' + N.esc(dayName(d, i)) + '</div>' +
-        '<span class="chip tq">' + (d.meals || []).reduce(function (a, m) { return a + (m.items || []).filter(function (x) { return x.food && x.food.trim(); }).length; }, 0) + '</span></div>';
+        '<span class="chip tq">' + (function(){ var c = (d.meals || []).reduce(function (a, m) { return a + (m.items || []).filter(function (x) { return x.food && x.food.trim(); }).length; }, 0); return c + ' ' + N.pl(c, 'item'); })() + '</span></div>';
       (d.meals || []).forEach(function (m) {
         var items = (m.items || []).filter(function (x) { return x.food && x.food.trim(); });
         if (!items.length) return;

@@ -98,7 +98,7 @@ window.NOVA_VIEWS = (function () {
         '<div class="avatar">' + N.esc(initial(p.name)) + '</div><div class="grow">' +
         '<div class="it-name">' + N.esc(p.name) + '</div><div class="it-sub"><span>' + goalLabel(p.goal) + '</span>' +
         (p.nextVisit ? '<span class="dot-sep">' + N.fmtDate(p.nextVisit) + '</span>' : '') + '</div></div>' +
-        (s.state === 'overdue' ? '<span class="chip bad">' + s.days + ' ' + (N.S.ui.lang === 'en' ? 'd late' : 'يوم') + '</span>' : s.state === 'today' ? '<span class="chip warn">' + N.t('due_today') + '</span>' : '<span class="chip tq">' + N.t('soon') + '</span>') +
+        (s.state === 'overdue' ? '<span class="chip bad">' + s.days + ' ' + N.pl(s.days, 'day') + '</span>' : s.state === 'today' ? '<span class="chip warn">' + N.t('due_today') + '</span>' : '<span class="chip tq">' + N.t('soon') + '</span>') +
         '</div>';
     }).join('') + '</div>';
 
@@ -106,13 +106,12 @@ window.NOVA_VIEWS = (function () {
       html += '<div class="sec-head"><div class="h2">' + N.t('recent_meas') + '</div></div><div class="stack">' +
         recent.slice(0, 3).map(function (p) {
           var lm = N.lastMeas(p), pm = N.prevMeas(p);
-          var vals = (p.measurements || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }).map(function (m) { return N.num(m.w); }).filter(function (x) { return x != null; });
+          var dlt = (pm && N.num(lm.w) != null && N.num(pm.w) != null) ? N.round1(N.num(lm.w) - N.num(pm.w)) : null;
           return '<div class="item" data-act="open-patient" data-id="' + p.id + '" data-tab="measurements">' +
             '<div class="avatar gold">' + N.esc(initial(p.name)) + '</div><div class="grow">' +
             '<div class="it-name">' + N.esc(p.name) + '</div><div class="it-sub"><span>' + N.fmtDate(lm.date) + '</span>' +
-            '<span class="dot-sep">' + N.nf(N.num(lm.w)) + ' ' + N.t('kg') + '</span>' +
-            (pm ? '<span class="dot-sep">' + delta(N.num(lm.w), N.num(pm.w)) + '</span>' : '') + '</div></div>' +
-            '<div style="width:64px;flex:0 0 64px">' + U.spark(vals, '#34d399') + '</div></div>';
+            '<span class="dot-sep">' + N.nf(N.num(lm.w)) + ' ' + N.t('kg') + '</span></div></div>' +
+            (dlt != null && Math.abs(dlt) >= 0.05 ? '<span class="chip dl ' + (dlt < 0 ? 'em' : 'warn') + '">' + (dlt > 0 ? '+' : '') + N.nf(dlt, 1) + ' ' + N.t('kg') + '</span>' : '') + '</div>';
         }).join('') + '</div>';
     }
     if (inactive.length) {
@@ -122,11 +121,11 @@ window.NOVA_VIEWS = (function () {
           return '<div class="item" data-act="open-patient" data-id="' + p.id + '">' +
             '<div class="avatar">' + N.esc(initial(p.name)) + '</div><div class="grow"><div class="it-name">' + N.esc(p.name) + '</div>' +
             '<div class="it-sub"><span>' + N.t('not_seen') + ': ' + (ls ? N.fmtDate(ls) : N.t('never')) + '</span></div></div>' +
-            '<span class="chip warn">' + (ls ? N.daysBetween(ls, today) + ' ' + N.t('days_ago') : '—') + '</span></div>';
+            '<span class="chip warn">' + (ls ? N.daysBetween(ls, today) + ' ' + N.pl(N.daysBetween(ls, today), 'day') : '—') + '</span></div>';
         }).join('') + '</div>';
     }
     html += '</div>';
-    return html + U.nav('dash', overdue.length) + '<button class="fab" data-act="add-patient" aria-label="' + N.t('new_patient') + '">+</button>';
+    return html + U.nav('dash', overdue.length);
   };
 
   /* ================= PATIENTS ================= */
@@ -136,7 +135,8 @@ window.NOVA_VIEWS = (function () {
       return !q || (p.name || '').toLowerCase().indexOf(q) >= 0 || (p.phone || '').indexOf(q) >= 0;
     });
     ps.sort(function (a, b) { return (N.lastSeen(b) || '') > (N.lastSeen(a) || '') ? 1 : -1; });
-    var html = U.topbar({ title: N.t('patients'), sub: allPatients().length + ' ' + (N.S.ui.lang === 'en' ? 'patients' : N.t('patient')) }) + '<div class="page">';
+    var html = U.topbar({ title: N.t('patients'), sub: allPatients().length + ' ' + N.pl(allPatients().length, 'patient'),
+      actions: '<button class="icon-btn" data-act="add-patient" aria-label="' + N.t('new_patient') + '">' + U.icon('plus') + '</button>' }) + '<div class="page">';
     html += '<div class="search" style="margin-bottom:12px">' + U.icon('search') +
       '<input data-act="search" value="' + N.esc(N.S.ui.q) + '" placeholder="' + N.esc(N.t('search_ph')) + '" autocomplete="off"></div>';
     if (!ps.length) {
@@ -154,7 +154,7 @@ window.NOVA_VIEWS = (function () {
           fuChip(p) + '</div>';
       }).join('') + '</div>';
     }
-    return html + '</div>' + U.nav('patients') + '<button class="fab" data-act="add-patient" aria-label="' + N.t('new_patient') + '">+</button>';
+    return html + '</div>' + U.nav('patients');
   };
 
   /* ================= PATIENT FILE ================= */
@@ -166,7 +166,7 @@ window.NOVA_VIEWS = (function () {
     var html = U.topbar({ back: true, title: N.t('patient'), sub: p.name }) + '<div class="page">';
     html += '<div class="card hero" style="margin-bottom:12px"><div class="phead">' +
       '<div class="avatar">' + N.esc(initial(p.name)) + '</div><div class="grow">' +
-      '<div class="pname">' + N.esc(p.name) + '</div><div class="pmeta"><span>' + goalLabel(p.goal) + '</span>' +
+      '<div class="pname">' + N.esc(p.name) + '</div><div class="pmeta"><span>' + N.t('goal_prefix') + goalLabel(p.goal) + '</span>' +
       (p.age ? '<span class="dot-sep">' + p.age + ' ' + N.t('years') + '</span>' : '') +
       (p.height ? '<span class="dot-sep">' + p.height + ' ' + N.t('cm') + '</span>' : '') +
       (p.phone ? '<span class="dot-sep">' + N.esc(p.phone) + '</span>' : '') + '</div></div>' +
@@ -179,7 +179,7 @@ window.NOVA_VIEWS = (function () {
       '<div class="metric"><div class="v tnum">' + (lm && N.num(lm.fat) != null ? N.nf(N.num(lm.fat)) + '%' : '—') + '</div><div class="k">' + N.t('body_fat') + ' (%)</div>' +
       '<div class="d">' + (pm && N.num(pm.fat) != null && lm && N.num(lm.fat) != null ? delta(N.num(lm.fat), N.num(pm.fat)) : '') + '</div></div>' +
       '<div class="metric"><div class="v tnum">' + (prog != null ? prog + '%' : '—') + '</div><div class="k">' + N.t('progress_to_target') + '</div>' +
-      '<div class="d">' + (p.targetWeight ? N.nf(N.num(p.targetWeight)) + ' ' + N.t('kg') : '') + '</div></div></div></div>';
+      '<div class="d">' + (p.targetWeight ? N.t('target_line') + ' ' + N.nf(N.num(p.targetWeight)) + ' ' + N.t('kg') : '') + '</div></div></div></div>';
 
     var tabs = [['overview', N.t('overview')], ['measurements', N.t('measurements')], ['plan', N.t('plan')], ['follow', N.t('follow_tab')]];
     html += '<div class="tabs">' + tabs.map(function (t2) {
@@ -260,7 +260,7 @@ window.NOVA_VIEWS = (function () {
     var s = N.fuStatus(p);
     html += '<div class="card"><div class="row between"><div><div class="h3">' + N.t('next_visit') + '</div>' +
       '<div class="tiny">' + (p.nextVisit ? N.fmtLong(p.nextVisit) : N.t('no_next')) + '</div></div>' +
-      (s.state === 'overdue' ? '<span class="chip bad">' + s.days + ' ' + N.t('days_ago') + '</span>' : s.state === 'today' ? '<span class="chip warn">' + N.t('due_today') + '</span>' : '') +
+      (s.state === 'overdue' ? '<span class="chip bad">' + s.days + ' ' + N.pl(s.days, 'day') + '</span>' : s.state === 'today' ? '<span class="chip warn">' + N.t('due_today') + '</span>' : '') +
       '</div><div class="row" style="gap:8px;margin-top:11px">' +
       '<button class="btn sm grow" data-act="set-next" data-id="' + p.id + '">' + N.t('next_visit') + '</button>' +
       '<button class="btn sm primary grow" data-act="add-follow" data-id="' + p.id + '">' + N.t('add_followup') + '</button></div></div>';
@@ -278,7 +278,7 @@ window.NOVA_VIEWS = (function () {
     html += '<div class="card" style="margin-bottom:10px"><div class="h3" style="margin-bottom:4px">' + N.t('weight') + ' (' + N.t('kg') + ')</div>' + U.lineChart(wp, { color: '#34d399', empty: N.t('no_data') }) + '</div>';
     if (fp.length > 1) html += '<div class="card" style="margin-bottom:10px"><div class="h3" style="margin-bottom:4px">' + N.t('body_fat') + ' (%)</div>' + U.lineChart(fp, { color: '#2dd4bf', empty: N.t('no_data') }) + '</div>';
     html += '<div class="card tight"><div class="tbl-wrap"><table class="tbl"><thead><tr>' +
-      '<th>' + N.t('date') + '</th><th>' + N.t('weight') + '</th><th>' + N.t('body_fat') + '</th><th>' + N.t('muscle') + '</th><th>' + N.t('visceral') + '</th><th></th>' +
+      '<th>' + N.t('date') + '</th><th>' + N.t('weight') + ' (' + N.t('kg') + ')</th><th>' + N.t('body_fat') + ' (%)</th><th>' + N.t('muscle') + ' (' + N.t('kg') + ')</th><th>' + N.t('visceral') + '</th><th></th>' +
       '</tr></thead><tbody>' + list.map(function (m) {
         return '<tr><td>' + N.fmtDate(m.date) + '</td><td class="num">' + (N.num(m.w) != null ? N.nf(N.num(m.w)) : '—') + '</td>' +
           '<td class="num">' + (N.num(m.fat) != null ? N.nf(N.num(m.fat)) + '%' : '—') + '</td>' +
@@ -300,7 +300,7 @@ window.NOVA_VIEWS = (function () {
         return '<div class="item" data-act="plan-open" data-id="' + p.id + '" data-pid="' + pl.id + '">' +
           '<div class="avatar tq">' + U.icon('file') + '</div><div class="grow">' +
           '<div class="it-name">' + N.esc(pl.title || N.t('new_plan_title')) + '</div>' +
-          '<div class="it-sub"><span>' + N.fmtDate(pl.start) + '</span><span class="dot-sep">' + (pl.days || []).length + ' ' + N.t('days') + '</span>' +
+          '<div class="it-sub"><span>' + N.fmtDate(pl.start) + '</span><span class="dot-sep">' + (pl.days || []).length + ' ' + N.pl((pl.days || []).length, 'day') + '</span>' +
           '<span class="dot-sep">' + P.countItems(pl) + ' ' + N.t('food') + '</span></div></div>' +
           '<span class="chip tq">' + N.t('open') + '</span></div>';
       }).join('') + '</div>';
@@ -320,7 +320,7 @@ window.NOVA_VIEWS = (function () {
       '<button class="btn sm" data-act="plan-edit" data-id="' + p.id + '">' + U.icon('edit') + ' ' + N.t('edit') + '</button></div>';
     html += '<div class="card hero" style="margin-bottom:10px"><div class="eyebrow">' + N.esc(p.name) + '</div>' +
       '<div class="plan-title">' + N.esc(pl.title || N.t('new_plan_title')) + '</div>' +
-      '<div class="tiny">' + N.t('start') + ': ' + N.fmtLong(pl.start) + ' · ' + (pl.days || []).length + ' ' + N.t('days') + '</div></div>';
+      '<div class="tiny">' + N.t('start') + ': ' + N.fmtLong(pl.start) + ' · ' + (pl.days || []).length + ' ' + N.pl((pl.days || []).length, 'day') + '</div></div>';
     html += '<div class="row" style="gap:8px;margin-bottom:10px">' +
       '<button class="btn sm grow" data-act="plan-share" data-id="' + p.id + '" data-pid="' + pl.id + '">' + U.icon('share') + ' ' + N.t('share_plan') + '</button>' +
       '<button class="btn sm grow" data-act="plan-print" data-id="' + p.id + '" data-pid="' + pl.id + '">' + U.icon('print') + ' ' + N.t('print') + '</button></div>';
@@ -333,7 +333,7 @@ window.NOVA_VIEWS = (function () {
     var s = N.fuStatus(p);
     var html = '<div class="card" style="margin-bottom:10px"><div class="row between"><div><div class="h3">' + N.t('next_visit') + '</div>' +
       '<div class="tiny">' + (p.nextVisit ? N.fmtLong(p.nextVisit) : N.t('no_next')) + '</div></div>' +
-      (s.state === 'overdue' ? '<span class="chip bad">' + s.days + ' ' + N.t('days_ago') + '</span>' : s.state === 'today' ? '<span class="chip warn">' + N.t('due_today') + '</span>' : s.state === 'soon' ? '<span class="chip tq">' + s.days + '</span>' : '') +
+      (s.state === 'overdue' ? '<span class="chip bad">' + s.days + ' ' + N.pl(s.days, 'day') + '</span>' : s.state === 'today' ? '<span class="chip warn">' + N.t('due_today') + '</span>' : s.state === 'soon' ? '<span class="chip tq">' + s.days + '</span>' : '') +
       '</div><div class="row" style="gap:8px;margin-top:11px">' +
       '<button class="btn sm grow" data-act="set-next" data-id="' + p.id + '">' + N.t('next_visit') + '</button>' +
       '<button class="btn sm primary grow" data-act="add-follow" data-id="' + p.id + '">+ ' + N.t('add_followup') + '</button></div></div>';
@@ -371,7 +371,7 @@ window.NOVA_VIEWS = (function () {
             '<div class="avatar">' + N.esc(initial(p.name)) + '</div><div class="grow"><div class="it-name">' + N.esc(p.name) + '</div>' +
             '<div class="it-sub"><span>' + (p.nextVisit ? N.fmtDate(p.nextVisit) : '') + '</span>' +
             (lm ? '<span class="dot-sep">' + N.nf(N.num(lm.w)) + ' ' + N.t('kg') + '</span>' : '') + '</div></div>' +
-            '<span class="chip ' + g[1] + '">' + (g[0] === 'overdue' ? N.daysBetween(p.nextVisit, today) + ' ' + N.t('days_ago') : N.t('open')) + '</span></div>';
+            '<span class="chip ' + g[1] + '">' + (g[0] === 'overdue' ? N.daysBetween(p.nextVisit, today) + ' ' + N.pl(N.daysBetween(p.nextVisit, today), 'day') : N.t('open')) + '</span></div>';
         }).join('') + '</div>';
     });
     if (!any) html += U.empty('check', N.t('no_follow'), '', '');
@@ -388,7 +388,7 @@ window.NOVA_VIEWS = (function () {
       html += '<div class="stack">' + ts.map(function (tp) {
         return '<div class="card tight"><div class="row between"><div class="grow">' +
           '<div class="it-name">' + N.esc(tp.title || N.t('new_plan_title')) + '</div>' +
-          '<div class="it-sub"><span>' + (tp.days || []).length + ' ' + N.t('days') + '</span><span class="dot-sep">' + P.countItems(tp) + ' ' + N.t('food') + '</span></div></div></div>' +
+          '<div class="it-sub"><span>' + (tp.days || []).length + ' ' + N.pl((tp.days || []).length, 'day') + '</span><span class="dot-sep">' + P.countItems(tp) + ' ' + N.pl(P.countItems(tp), 'item') + '</span></div></div></div>' +
           '<div class="row" style="gap:7px;margin-top:10px">' +
           '<button class="btn sm primary grow" data-act="tpl-apply" data-tid="' + tp.id + '">' + N.t('apply') + '</button>' +
           '<button class="btn sm ghost" data-act="tpl-view" data-tid="' + tp.id + '">' + N.t('open') + '</button>' +
@@ -467,7 +467,7 @@ window.NOVA_VIEWS = (function () {
     if (wp.length > 1) html += '<div class="card" style="margin-bottom:10px"><div class="h3" style="margin-bottom:6px">' + N.t('weight') + ' (' + N.t('kg') + ')</div>' + U.lineChart(wp, { color: '#0f9f74' }) + '</div>';
     if (asc.length) {
       html += '<div class="card" style="margin-bottom:10px"><div class="h3" style="margin-bottom:8px">' + N.t('measurements') + '</div><div class="tbl-wrap"><table class="tbl"><thead><tr>' +
-        '<th>' + N.t('date') + '</th><th>' + N.t('weight') + '</th><th>' + N.t('body_fat') + '</th><th>' + N.t('muscle') + '</th><th>' + N.t('visceral') + '</th><th>' + N.t('water') + '</th><th>' + N.t('bmr') + '</th></tr></thead><tbody>' +
+        '<th>' + N.t('date') + '</th><th>' + N.t('weight') + ' (' + N.t('kg') + ')</th><th>' + N.t('body_fat') + ' (%)</th><th>' + N.t('muscle') + ' (' + N.t('kg') + ')</th><th>' + N.t('visceral') + '</th><th>' + N.t('water') + ' (%)</th><th>' + N.t('bmr') + ' (' + N.t('kcal') + ')</th></tr></thead><tbody>' +
         asc.map(function (m) {
           return '<tr><td>' + N.fmtDate(m.date) + '</td><td class="num">' + (N.num(m.w) != null ? N.nf(N.num(m.w)) : '—') + '</td><td class="num">' + (N.num(m.fat) != null ? N.nf(N.num(m.fat)) + '%' : '—') + '</td>' +
             '<td class="num">' + (N.num(m.muscle) != null ? N.nf(N.num(m.muscle)) : '—') + '</td><td class="num">' + (N.num(m.visceral) != null ? N.nf(N.num(m.visceral)) : '—') + '</td>' +
