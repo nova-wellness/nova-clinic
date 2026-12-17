@@ -67,7 +67,7 @@ window.NOVA = (function () {
       measure_for: 'قياس بتاريخ', last_update: 'آخر تحديث', data_local: 'البيانات محفوظة على الجهاز ده',
       data_local_note: 'النسخة دي بتخزن على جهازك. نزّلي نسخة احتياطية بانتظام، وارجعيها على أي جهاز تاني.',
       restore_warn: 'الاسترجاع هيمسح البيانات الحالية ويحط مكانها اللي في الملف.', continue: 'متابعة',
-      deleted_plan: 'اتمسحت الخطة', templated: 'اتحفظ كقالب', no_phone: 'مفيش رقم', open: 'فتح'
+      deleted_plan: 'اتمسحت الخطة', soon: 'قريب', templated: 'اتحفظ كقالب', no_phone: 'مفيش رقم', open: 'فتح'
     },
     en: {
       brand: 'Nova Clinic', tagline: "Dr. Omnia's practice", nav_home: 'Home', nav_patients: 'Patients',
@@ -126,7 +126,7 @@ window.NOVA = (function () {
       measure_for: 'Reading dated', last_update: 'Updated', data_local: 'Data is stored on this device',
       data_local_note: 'This build stores data on your device. Download a backup regularly and restore it on another device.',
       restore_warn: 'Restoring replaces the current data with the file contents.', continue: 'Continue',
-      deleted_plan: 'Plan deleted', templated: 'Saved as template', no_phone: 'No phone', open: 'Open'
+      deleted_plan: 'Plan deleted', soon: 'Soon', templated: 'Saved as template', no_phone: 'No phone', open: 'Open'
     }
   };
   function t(k) { var d = D[S.ui.lang] || D.ar; return (k in d) ? d[k] : (D.ar[k] || k); }

@@ -331,7 +331,7 @@ a.btn{text-decoration:none}
 /* ---------- desktop: floating nav, no sidebar overlap ---------- */
 @media (min-width:900px){
   .sidenav{display:none!important}
-  .nav{background:transparent;border:0;backdrop-filter:none;pointer-events:none;bottom:12px;height:auto;padding-bottom:0}
+  .nav{display:flex;background:transparent;border:0;backdrop-filter:none;pointer-events:none;bottom:12px;height:auto;padding-bottom:0}
   .nav-in{pointer-events:auto;max-width:560px;background:rgba(7,16,28,.94);border:1px solid var(--line);border-radius:20px;
     padding:5px;box-shadow:0 22px 50px -22px #000;backdrop-filter:blur(20px)}
   .nav button{padding:9px 4px;border-radius:14px}
