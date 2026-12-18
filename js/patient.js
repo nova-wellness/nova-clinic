@@ -18,7 +18,8 @@
     msg_ph: 'اكتبي رسالة لد. أمنية', no_msgs: 'لسه مفيش رسايل', start_w: 'ابدئي بوزنك',
     kg: 'كجم', cm: 'سم', home: 'النهاردة', logt: 'تسجيل', progt: 'تقدمي', msgt: 'رسايل',
     out: 'خروج', photo_note: 'صوّري طبقك وهاتقدّر لك السعرات، والصورة بتوصل لد. أمنية مع القياس', take: 'صوّري', retake: 'تغيير الصورة',
-    analyzing: 'بص في الصورة…', meal_kcal: 'سعرة', meal_est: 'تقدير', meal_portion: 'الحصة',
+    analyzing: 'بص في الصورة…', meal_kcal: 'سعرة', meal_est: 'تقدير تقريبي', meal_portion: 'الحصة',
+    meal_hint: 'الرقم تقدير مش قياس — ظبطي الحصة لو الطبق مختلف',
     meal_wrong: 'مش الأكل ده؟ صوّري تاني', meal_err: 'مش عارفة أحلل الصورة دلوقتي، ممكن تسجلي الوزن من غيرها',
     meal_p: 'بروتين', meal_c: 'كارب', meal_f: 'دهون', meal_again: 'تحليل صورة تانية'
   };
@@ -188,7 +189,8 @@
     }).join('');
     el.innerHTML = '<div class="card">' +
       '<div class="row between" style="margin-bottom:6px"><div class="tiny">' + T.meal_kcal + '</div><span class="chip tq">' + T.meal_est + '</span></div>' +
-      '<div style="font-size:30px;font-weight:700;color:var(--ink);line-height:1.1">' + k + ' <span style="font-size:13px;color:var(--muted)">' + T.meal_kcal + '</span></div>' +
+      '<div style="font-size:30px;font-weight:700;color:var(--ink);line-height:1.1">≈ ' + k + ' <span style="font-size:13px;color:var(--muted)">' + T.meal_kcal + '</span></div>' +
+      '<div class="tiny" style="margin-top:2px">' + T.meal_hint + '</div>' +
       '<div class="row" style="gap:6px;margin:8px 0 10px"><span class="chip">' + T.meal_p + ' ' + pr + 'غ</span><span class="chip">' + T.meal_c + ' ' + cb + 'غ</span><span class="chip">' + T.meal_f + ' ' + ft + 'غ</span></div>' +
       dishes + '<div class="tiny" style="margin-top:8px">' + T.meal_portion + ': ' + opts + '</div>' +
       '<button type="button" class="ghost-btn" style="margin-top:10px" data-act="repick">' + T.meal_wrong + '</button>' +
