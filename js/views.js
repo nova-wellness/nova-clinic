@@ -285,7 +285,7 @@ window.NOVA_VIEWS = (function () {
     if (withMeal) {
       html += '<div class="card" style="margin-bottom:10px"><div class="row between" style="margin-bottom:6px"><div class="h3" style="margin:0">' + N.t('meal_kcal') + '</div>' +
         '<span class="pill">' + N.t('estimate') + '</span></div>' +
-        '<div class="metric" style="margin-bottom:6px"><div class="v tnum">' + N.nf(N.num(withMeal.kcal)) + '</div><div class="k">' + N.t('kcal') + ' · ' + N.fmtDate(withMeal.date) + '</div></div>' +
+        '<div class="metric" style="margin-bottom:6px"><div class="v tnum">≈ ' + N.nf(N.num(withMeal.kcal)) + '</div><div class="k">' + N.t('kcal') + ' · ' + N.fmtDate(withMeal.date) + '</div></div>' +
         '<div class="tiny">' + N.t('protein') + ' ' + N.nf(N.num(withMeal.protein_g)) + 'غ · ' + N.t('carbs') + ' ' + N.nf(N.num(withMeal.carbs_g)) + 'غ · ' + N.t('fat') + ' ' + N.nf(N.num(withMeal.fat_g)) + 'غ</div>' +
         (withMeal.meal_note ? '<div class="tiny" style="margin-top:4px;opacity:.8">' + N.esc(withMeal.meal_note) + '</div>' : '') + '</div>';
     }
@@ -296,7 +296,7 @@ window.NOVA_VIEWS = (function () {
           '<td class="num">' + (N.num(m.fat) != null ? N.nf(N.num(m.fat)) + '%' : '—') + '</td>' +
           '<td class="num">' + (N.num(m.muscle) != null ? N.nf(N.num(m.muscle)) : '—') + '</td>' +
           '<td class="num">' + (N.num(m.visceral) != null ? N.nf(N.num(m.visceral)) : '—') + '</td>' +
-          '<td class="num">' + (N.num(m.kcal) != null ? N.nf(N.num(m.kcal)) : '—') + '</td>' +
+          '<td class="num">' + (N.num(m.kcal) != null ? '≈ ' + N.nf(N.num(m.kcal)) : '—') + '</td>' +
           '<td><button class="del" style="width:26px;height:26px" data-act="del-meas" data-id="' + p.id + '" data-mid="' + m.id + '">×</button></td></tr>';
       }).join('') + '</tbody></table></div></div>';
     return html;
